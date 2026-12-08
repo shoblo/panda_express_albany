@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>四川小吃 Panda Noodle Express · 在线点餐</title>
+<style>
+:root{
+  --red:#9b2229; --red-d:#7a171d; --red-l:#fbeceb; --ink:#1f1a17; --muted:#7a716b;
+  --line:#ece6e1; --bg:#faf7f4; --card:#fff; --green:#1f8a5b; --chili:#d7261e;
+  --r:14px; --shadow:0 2px 10px rgba(60,30,20,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;padding-bottom:100px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,textarea,select{font:inherit}
+
+/* header — compact so the menu starts high on a phone */
+:root{--w:640px}
+.hero{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+.hero-in{max-width:var(--w);margin:0 auto;display:flex;gap:10px;align-items:center}
+.logo{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.brand{min-width:0}
+.brand h1{font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* language bar: every language visible by its own name, so visitors spot theirs at once */
+.langbar{max-width:var(--w);margin:10px auto 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:rgba(0,0,0,.16);padding:4px;border-radius:12px}
+.langbar button{min-height:38px;padding:0 2px;border-radius:9px;font-size:13.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.langbar button.on{background:#fff;color:var(--red);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+@media(max-width:360px){.langbar button{font-size:12px}}
+.info{max-width:var(--w);margin:8px auto 0;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;opacity:.9}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6ee7a8;margin-right:5px;vertical-align:1px}
+
+/* sticky category bar */
+.nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(60,30,20,.04)}
+.tabs{position:relative;max-width:var(--w);margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;padding:8px 14px;border-radius:999px;font-size:14px;background:var(--bg);color:#4b423c;white-space:nowrap}
+.tabs button.on{background:var(--red);color:#fff;font-weight:600}
+
+/* menu — one column of rows, like a phone app */
+main{max-width:var(--w);margin:0 auto;padding:0 12px}
+.legend{font-size:12.5px;color:var(--muted);padding:12px 4px 0}
+section.cat{padding-top:20px}
+.cat h2{font-size:17px;display:flex;align-items:baseline;gap:8px;padding:0 4px}
+.cat h2 small{font-size:12.5px;color:var(--muted);font-weight:500}
+.cat .note{font-size:12.5px;color:var(--muted);margin-top:2px;padding:0 4px}
+.list{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.dish{display:flex;gap:12px;align-items:center;padding:14px;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dish:first-child{border-top:0}
+.dish:active{background:#fdf6f5}
+.dbody{flex:1;min-width:0}
+.dname{font-weight:700;font-size:16px;line-height:1.3}
+.chili{color:var(--chili);font-size:13px;margin-left:3px}
+.dsub{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:#fff4e0;color:#a05a00;margin-top:5px;margin-right:4px}
+.prices{font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.prices b{color:var(--red);font-size:15px}
+.prices span{color:var(--muted);white-space:nowrap}
+.add{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+/* room under the last category so tapping it can still bring its heading to the top */
+main::after{content:"";display:block;height:calc(100vh - 300px)}
+footer{max-width:var(--w);margin:20px auto 0;padding:0 16px 24px;font-size:12px;color:var(--muted)}
+footer h3{font-size:13px;color:var(--ink);margin-bottom:4px}
+
+/* bottom dock: AI helper + cart */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:14px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 65%,rgba(250,247,244,0))}
+.dock-in{max-width:var(--w);margin:0 auto;display:flex;gap:8px}
+.aibtn{flex:1;min-height:50px;background:var(--green);color:#fff;border-radius:14px;font-weight:700;font-size:15px;display:flex;justify-content:center;align-items:center;gap:6px;box-shadow:0 6px 16px rgba(31,138,91,.3)}
+.aibtn .short{display:none}
+.cartbtn{display:none;flex:1;min-height:50px;background:var(--ink);color:#fff;border-radius:14px;padding:0 14px;align-items:center;gap:10px;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.cartbtn .cnt{background:var(--red);border-radius:999px;font-size:12px;padding:2px 8px}
+.cartbtn .lbl{flex:1;text-align:left;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartbtn .tot{font-size:15px;white-space:nowrap}
+.dock.has .aibtn{flex:0 0 auto;padding:0 18px}
+.dock.has .aibtn .long{display:none}
+.dock.has .aibtn .short{display:inline}
+.dock.has .cartbtn{display:flex}
+
+/* bamboo-panda backdrop: fixed behind the menu, below the red header and the category bar */
+body{background:#f4ecd0}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#f4ecd0}
+.bg img{position:absolute;left:0;top:0;width:100%;height:auto;will-change:transform;
+  -webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.list{background:rgba(255,255,255,.8);border-color:rgba(120,110,80,.18);box-shadow:0 4px 18px rgba(80,70,30,.08)}
+.dish{border-top-color:rgba(120,110,80,.14)}
+.cat h2,.legend,.cat .note{text-shadow:0 0 6px #fbf6e3,0 0 2px #fbf6e3}
+.legend{color:#5f574f;background:rgba(255,255,255,.78);border-radius:10px;padding:8px 12px;margin-top:0;text-shadow:none}
+footer{background:rgba(255,255,255,.82);border-radius:14px;padding:12px 14px;margin:20px auto 0;max-width:calc(var(--w) - 24px)}
+.dock{background:linear-gradient(to top,rgba(244,236,208,.96) 60%,rgba(244,236,208,0))}
+/* an open band at the top of the menu where the pandas show clearly */
+.peek{height:clamp(120px,38vw,190px)}
+@media(min-width:900px){.peek{height:40px}}
+@media (prefers-reduced-motion:reduce){.bg img{transform:none!important}}
+
+/* sheets */
+.mask{position:fixed;inset:0;background:rgba(20,10,5,.45);z-index:40;display:none}
+.mask.show{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:20px 20px 0 0;max-height:88vh;overflow:auto;transform:translateY(105%);transition:transform .25s ease;max-width:640px;margin:0 auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet.show{transform:none}
+.sheet h3{font-size:18px}
+.sheet .sub{color:var(--muted);font-size:13px}
+.x{position:absolute;right:14px;top:12px;font-size:22px;color:var(--muted);width:34px;height:34px}
+.grp{margin-top:16px}
+.grp label.t{font-size:13px;font-weight:700;color:#4b423c;display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.chips button.on{border-color:var(--red);background:var(--red-l);color:var(--red);font-weight:600}
+.qty{display:flex;align-items:center;gap:14px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);font-size:18px}
+.primary{width:100%;margin-top:18px;background:var(--red);color:#fff;font-weight:700;font-size:16px;padding:13px;border-radius:12px}
+.primary:disabled{opacity:.5}
+.cline{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.cline .n{flex:1;min-width:0}
+.cline .n b{display:block;font-size:14.5px}
+.cline .n small{color:var(--muted);font-size:12.5px}
+.cline .q{display:flex;align-items:center;gap:8px}
+.cline .q button{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line)}
+.sum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-top:12px}
+.field{margin-top:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:var(--bg)}
+.demo{font-size:12px;background:#fff8e6;border:1px solid #f3dfae;color:#7a5600;border-radius:10px;padding:8px 10px;margin-top:12px}
+
+/* AI chat */
+.chat{display:flex;flex-direction:column;height:min(78vh,640px)}
+.msgs{flex:1;overflow:auto;padding:10px 0;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14.5px;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.rec{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.rec div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rec button{background:var(--green);color:#fff;border-radius:8px;padding:8px;font-weight:700;font-size:13.5px}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.quick button{flex:none;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:#fff}
+.ask{display:flex;gap:8px;padding-top:6px}
+.ask input{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:15px;outline:none}
+.ask button{background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><img src="bg.jpg" alt=""></div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="logo">熊猫</div>
+    <div class="brand">
+      <h1 data-i="storeName">四川小吃</h1>
+      <p data-i="brandSub">Panda Noodle Express</p>
+    </div>
+  </div>
+  <div class="langbar" id="langs" role="group" aria-label="Language"></div>
+</header>
+
+<div class="nav">
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<main id="menu"></main>
+
+<footer>
+  <h3 data-i="allergyT">过敏与饮食提示</h3>
+  <p data-i="allergy"></p>
+</footer>
+
+<div class="dock" id="dock"><div class="dock-in">
+  <button class="aibtn" id="fab">✦ <span class="long" data-i="aiBtn">AI 点餐助手</span><span class="short">AI</span></button>
+  <button class="cartbtn" id="cbGo"><span class="cnt" id="cbCnt">0</span><span class="lbl" data-i="checkout">查看购物车</span><span class="tot" id="cbTot">$0.00</span></button>
+</div></div>
+
+<div class="mask" id="mask"></div>
+
+<!-- add-to-cart sheet -->
+<div class="sheet" id="addSheet"></div>
+<!-- cart sheet -->
+<div class="sheet" id="cartSheet"></div>
+<!-- AI sheet -->
+<div class="sheet" id="aiSheet">
+  <button class="x" data-close>×</button>
+  <div class="chat">
+    <h3 data-i="aiTitle">AI 点餐助手</h3>
+    <p class="sub" data-i="aiSub"></p>
+    <div class="msgs" id="msgs"></div>
+    <div class="quick" id="quick"></div>
+    <form class="ask" id="askForm"><input id="askIn" autocomplete="off"><button data-i="send">发送</button></form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== MENU DATA =====================
+   One store's menu. Everything the page and the assistant show comes from here,
+   so the assistant can only ever recommend dishes that exist.
+   sp: 1 = chilli-marked on the paper menu (mild/medium/hot), 0 = not spicy (can add chilli).
+   p: one price, or {S:..,L:..} etc. following the category's sizes.
+   sz: custom sizes [[zh,en,price]] when the size is a count.  opt: extra choice keys. al: allergens stated on the menu. */
+const STORE = {zh:"四川小吃", en:"Panda Noodle Express"};
+const OPTS = {base:4,filling:2,broth:2,meat:2,hot:2};  // option groups; labels live in T[lang].og / .ov
+const MENU = [
+ {id:"cold",zh:"特色凉菜",en:"Cold Dishes",sizes:["S","L"],items:[
+  ["伤心凉粉","Bean Jelly with Sweet, Sour & Chilli Sauce",1,{S:8,L:14}],
+  ["川北凉粉","Sichuan-Style Cold Mung Bean Jelly",1,{S:8,L:14}],
+  ["拌三丝","Three-Shred Salad (seaweed, carrot, dried tofu)",0,{S:8,L:14}],
+  ["四川泡菜","Sichuan Pickles",0,{S:7,L:12}],
+  ["孜然小土豆","Cumin Fried Baby Potatoes",0,{S:7,L:12}],
+  ["拌黄瓜","Cucumber Salad with Chilli Sauce",0,{S:10,L:19}],
+  ["卤牛肉","Spiced Stewed Beef",0,{S:12,L:23}],
+  ["口水鸡","Mouth-Watering Chicken in Chilli Oil",1,{S:14,L:26}],
+  ["藤椒钵钵鸡","Sliced Chicken & Vegetables with Rattan Pepper",1,28],
+  ["卤肥肠","Pot-Stewed Pork Intestine (Tero Tero)",0,{S:18,L:33}],
+  ["秘制麻辣蛋","Marinated Egg in Chilli Sauce",1,null,{sz:[["1个","1 pc",4]]}],
+  ["麻辣鸭头","Spicy Duck Head",1,null,{sz:[["1个","1 pc",5],["3个","3 pcs",13]]}],
+  ["五香猪蹄","Five-Spice Pork Trotter",0,6],
+  ["糖醋排骨","Sweet & Sour Pork Ribs",0,22],
+  ["青椒皮蛋","Green Pepper with Century Egg",0,13],
+  ["红油猪耳","Pig Ear in Chilli Oil",1,21],
+  ["夫妻肺片","Fuqi Feipian – Ox Offal in Chilli Sauce",1,22],
+  ["凉拌折耳根","Houttuynia Salad with Chilli (seasonal)",1,18,{tag:"seasonal"}],
+  ["蒜泥白肉","Sliced Pork with Garlic Chilli Sauce",1,23],
+  ["招牌麻辣牛肉干","Signature Spicy Beef Jerky",1,32,{tag:"signature"}]]},
+ {id:"seafood",zh:"海鲜类",en:"Seafood",items:[
+  ["酸菜鱼","Basa Fish with Pickled Mustard Greens in Soup",1,28],
+  ["香辣虾","Spicy Fried Shrimp",1,36],
+  ["美味红烧鱼（笋壳鱼）","Braised Fish (Blue Cod)",1,58.9],
+  ["私房香辣鱼（笋壳鱼）","House Spicy Fish (Blue Cod)",1,58.9],
+  ["糖醋笋壳鱼","Crispy Fish in Sweet & Sour Sauce (Blue Cod)",0,58.9],
+  ["香辣凤爪虾干锅","Spicy Shrimp & Chicken Feet Dry Pot",1,45],
+  ["青花椒鸡烤鱼","Grilled Fish with Chicken & Green Sichuan Pepper",1,59.5],
+  ["飘香麻辣烤鱼（笋壳鱼）","Spicy Grilled Fish with Vegetables (Blue Cod)",1,63.9]]},
+ {id:"veg",zh:"蔬菜豆腐类",en:"Vegetables & Tofu",items:[
+  ["酸辣土豆丝","Hot & Sour Shredded Potato",1,19.5],
+  ["青椒土豆丝","Shredded Potato with Green Pepper",1,21],
+  ["糖醋莲白","Sweet & Sour Cabbage",0,20],
+  ["蒜蓉爆青菜","Stir-Fried Greens with Garlic",0,20],
+  ["清炒西兰花","Stir-Fried Broccoli",0,22],
+  ["麻婆豆腐","Mapo Tofu",1,25],
+  ["干煸四季豆","Dry-Fried Green Beans with Minced Pork",0,25],
+  ["炒罗汉斋","Stir-Fried Mixed Vegetables",0,25],
+  ["脑花烩豆腐","Mapo Tofu with Pork Brain",1,32]]},
+ {id:"meat",zh:"猪牛羊鸡",en:"Pork, Beef, Lamb & Chicken",items:[
+  ["鱼香肉丝","Yu-Xiang Shredded Pork (sweet, sour & spicy)",1,25],
+  ["小炒蹄花","Stir-Fried Chopped Pork Trotters",1,25],
+  ["自贡小炒肉","Zigong Stir-Fried Pork",1,28],
+  ["仔姜小煎鸡","Fried Chicken with Young Ginger",1,28],
+  ["红烧小肉丸","Braised Small Meatballs",0,22],
+  ["鲜莴笋三鲜烩","Stem Lettuce with Fish Balls, Squid, Quail Eggs & Meat",0,31],
+  ["糖醋里脊","Sweet & Sour Pork",0,31],
+  ["烧鸡公干锅","Braised Chicken Dry Pot",1,39.5],
+  ["三鲜荤豆花汤锅","Tofu Pudding Soup Pot with Meat & Vegetables",0,45],
+  ["石锅烧椒豆花牛肉","Stone-Pot Beef & Tofu Pudding with Roasted Chilli",1,32.5],
+  ["小炒牛肉","Stir-Fried Beef with Celery & Chilli",1,29.5],
+  ["火爆肝片","Flash-Fried Pork Liver with Pickled Vegetables",1,28],
+  ["宫保鸡丁","Kung Pao Chicken",1,28],
+  ["豉香回锅肉","Twice-Cooked Pork with Black Bean Sauce",1,28],
+  ["香干西芹炒腊肉","Smoked Pork with Dried Tofu & Celery",1,29.5],
+  ["火爆腰花","Flash-Fried Pork Kidney with Pickled Vegetables",1,29.5],
+  ["火爆双脆","Flash-Fried Pork Kidney & Chicken Gizzard",1,29.5],
+  ["红烧肥肠","Braised Pork Intestine (Tero Tero)",1,39.5],
+  ["双椒爆肥肠","Pork Intestine with Green Chilli & Rattan Pepper",1,39.5],
+  ["藤椒牛肉","Beef with Rattan Pepper in Chilli Sauce",1,30.5],
+  ["跷脚牛肉","Qiaojiao Beef & Offal Soup with Cabbage & Celery",0,32.5],
+  ["鸭血肥肠","Duck Blood & Pork Intestine in Chilli Sauce",1,39.5],
+  ["酸豆角炒鸡胗","Chicken Gizzards with Pickled Beans",1,29.5],
+  ["双椒鸡","Double-Pepper Chicken with Pickled Vegetables",1,32.5],
+  ["外婆当家肉","Grandma's Braised Pork with Dried Long Beans",1,29.5],
+  ["九里辣子鸡","Spicy Fried Chicken Bites (La Zi Ji)",1,31.5],
+  ["藤椒鲜锅肥肠鸡","Chicken & Pork Intestine Pot with Rattan Pepper",1,39.5],
+  ["水煮牛肉","Sichuan Poached Beef in Chilli Soup",1,32],
+  ["孜然羊肉","Stir-Fried Cumin Lamb",0,36.5],
+  ["青椒炒肉丝","Shredded Pork with Green Pepper",1,32],
+  ["鲜莴笋炒腊肉","Smoked Pork with Stem Lettuce",1,32]]},
+ {id:"maocai",zh:"冒菜类",en:"Mao Cai (Hot Pot Dishes)",sizes:["S","L"],items:[
+  ["什锦素冒","Mixed Vegetable Mao Cai",1,{S:18,L:32}],
+  ["什锦荤菜","Mixed Meat & Vegetable Mao Cai",1,{S:19,L:35}],
+  ["冒牛肉","Beef Mao Cai with Vegetables",1,{S:19,L:35}],
+  ["冒牛百叶","Beef Tripe Mao Cai with Vegetables",1,{S:19,L:35}],
+  ["毛血旺","Mao Xue Wang – Duck Blood & Mixed Meats",1,{S:22,L:38}],
+  ["全家福","Mixed Meat, Seafood & Vegetable Mao Cai",1,{S:22,L:38}],
+  ["冒脑花","Pork Brain Mao Cai with Vegetables",1,{S:23,L:39.5}]]},
+ {id:"soup",zh:"汤类",en:"Soups",items:[
+  ["青菜豆腐汤","Greens & Tofu Soup",0,15],
+  ["豆芽圆子汤","Bean Sprout & Meatball Soup",0,17],
+  ["老妈蹄花海带汤","Pork Trotter & Kelp Soup",0,17],
+  ["老妈蹄花雪豆汤","Pork Trotter & Snow Bean Soup",0,17]]},
+ {id:"noodles",zh:"面条类",en:"Noodles",sizes:["S","M","L"],noteKey:"noteNoodles",opt:["base"],items:[
+  ["川香担担面","Dan Dan Noodles",0,{S:12,M:14,L:16}],
+  ["酸辣粉（无肉）","Hot & Sour Glass Noodle Soup (no meat)",1,{S:12,M:14,L:16},{opt:[]}],
+  ["辣子鸡面","Spicy Chicken Noodle Soup",1,{S:12,M:14,L:16}],
+  ["清汤/红汤肉绍面","Minced Pork Noodle Soup",0,{S:12,M:14,L:16},{opt:["base","broth"]}],
+  ["酸菜肉丝面","Pickled Mustard & Shredded Pork Noodle Soup",0,{S:12,M:14,L:16}],
+  ["红烧牛肉面","Braised Beef Noodle Soup",1,{S:14,M:16,L:18}],
+  ["香辣鸡杂面","Spicy Chicken Offal Noodle Soup",1,{S:13,M:15,L:17}],
+  ["香菇烩鸡面","Chicken & Mushroom Noodle Soup",0,{S:13,M:15,L:17}],
+  ["烂肉豇豆面","Pork Mince & Long Bean Noodles",1,{S:12,M:14,L:16}],
+  ["红烧排骨面","Braised Pork Rib Noodle Soup",0,{S:12,M:14,L:16}],
+  ["四川鸡丝凉面","Sichuan Cold Noodles with Shredded Chicken",1,{S:13,M:15,L:17}],
+  ["成都华兴煎蛋面","Chengdu Fried Egg & Tomato Noodle Soup",0,{S:13,M:15,L:17}],
+  ["宜宾燃面","Yibin Burning Noodles (peanut, sesame & pork mince)",0,{S:12,M:14,L:16},{al:["peanut","sesame"]}],
+  ["碗杂面","Wan Za Noodles (peas & pork mince)",1,{S:13,M:15,L:17}],
+  ["红烧肥肠面","Braised Pork Intestine Noodle Soup",0,{S:16,M:18,L:20}],
+  ["滋补羊肉汤面","Lamb Noodle Soup",0,19],
+  ["老友面","Lao You Noodles (pork mince, sour bamboo shoot & black bean)",1,{S:13,M:15,L:17}]]},
+ {id:"stirnoodle",zh:"单锅小炒汤面",en:"Noodle Soup with Stir-Fry Topping",items:[
+  ["鱼香肉丝面","Yu-Xiang Shredded Pork Noodle Soup",1,20],
+  ["宫保鸡丁面","Kung Pao Chicken Noodle Soup",1,20],
+  ["火爆肝片面","Pork Liver Noodle Soup with Pickled Vegetables",1,20],
+  ["回锅肉面","Twice-Cooked Pork Noodle Soup",1,22],
+  ["火爆腰花面","Pork Kidney Noodle Soup",1,22],
+  ["火爆双脆面","Pork Kidney & Chicken Gizzard Noodle Soup",1,22]]},
+ {id:"dumplings",zh:"饺子",en:"Dumplings",opt:["filling"],items:[
+  ["煎饺","Pan-Fried Dumplings",0,null,{sz:[["20个","20 pcs",18]]}],
+  ["幺妹水饺","Boiled Dumplings",1,null,{sz:[["小·8个","S · 8 pcs",8],["中·15个","M · 15 pcs",13],["大·20个","L · 20 pcs",16]]}],
+  ["酸汤饺","Dumplings in Sour Soup",1,null,{sz:[["小·8个","S · 8 pcs",10],["中·15个","M · 15 pcs",16],["大·20个","L · 20 pcs",19]]}],
+  ["钟水饺","Zhong Dumplings with Sweet Soy & Chilli",1,null,{sz:[["小·6个","S · 6 pcs",9],["中·15个","M · 15 pcs",15],["大·20个","L · 20 pcs",18]]}]]},
+ {id:"wonton",zh:"抄手（馄饨）",en:"Wontons",items:[
+  ["红油抄手（少汤）","Wontons in Chilli Oil (little soup)",1,null,{sz:[["小·10个","S · 10 pcs",10],["中·16个","M · 16 pcs",13],["大·20个","L · 20 pcs",15]]}],
+  ["龙抄手","Wontons in Chicken Soup",0,null,{sz:[["小·10个","S · 10 pcs",10],["中·16个","M · 16 pcs",13],["大·20个","L · 20 pcs",15]]}],
+  ["海鲜抄手","Wontons with Dried Shrimp & Seaweed in Chicken Soup",0,null,{sz:[["小·10个","S · 10 pcs",10],["中·16个","M · 16 pcs",13],["大·20个","L · 20 pcs",15]]}],
+  ["老麻抄手（少汤）","Wontons with Rattan Pepper (little soup)",1,null,{sz:[["小·10个","S · 10 pcs",11],["中·16个","M · 16 pcs",14],["大·20个","L · 20 pcs",16]]}]]},
+ {id:"casserole",zh:"砂锅米线",en:"Casserole Rice Noodles",noteKey:"noteCasserole",opt:["base"],items:[
+  ["川式三鲜砂锅米线","Sichuan Three-Delicacy Casserole",0,18],
+  ["红烧牛肉砂锅米线","Braised Beef Casserole",0,19.5],
+  ["红烧排骨砂锅米线","Braised Pork Rib Casserole",0,19.5],
+  ["烂肉豇豆砂锅米线","Pork Mince & Long Bean Casserole",1,18],
+  ["香辣鸡杂砂锅米线","Spicy Chicken Offal Casserole",1,19.5],
+  ["辣子鸡砂锅米线","Spicy Chicken Casserole",1,18],
+  ["酸菜鱼片砂锅米线","Pickled Mustard & Fish Fillet Casserole",1,22],
+  ["红烧肥肠砂锅米线","Braised Pork Intestine Casserole",1,25],
+  ["脑花砂锅米线","Pork Brain Casserole",1,25],
+  ["清汤蹄花砂锅米线","Pork Trotter Casserole in Clear Broth",1,18],
+  ["老友砂锅米线","Lao You Casserole (pork mince & sour bamboo shoot)",1,18]]},
+ {id:"ricebowl",zh:"单锅小炒盖饭",en:"Rice Bowls",items:[
+  ["红烧牛肉盖饭","Braised Beef on Rice",1,18],
+  ["烂肉豇豆盖饭","Pork Mince & Pickled Long Beans on Rice",1,17],
+  ["红烧排骨盖饭","Braised Pork Ribs on Rice",0,18],
+  ["酸菜肉丝盖饭","Pickled Mustard & Shredded Pork on Rice",0,18],
+  ["麻婆豆腐盖饭","Mapo Tofu on Rice",1,18],
+  ["香菇烩鸡盖饭","Chicken & Mushroom on Rice",0,18],
+  ["回锅肉盖饭","Twice-Cooked Pork on Rice",1,20],
+  ["鱼香肉丝盖饭","Yu-Xiang Shredded Pork on Rice",1,19],
+  ["宫保鸡丁盖饭","Kung Pao Chicken on Rice",1,19],
+  ["火爆肝片盖饭","Flash-Fried Pork Liver on Rice",1,20],
+  ["火爆腰花盖饭","Flash-Fried Pork Kidney on Rice",1,22],
+  ["火爆双脆盖饭","Pork Kidney & Chicken Gizzard on Rice",1,22],
+  ["红烧肥肠盖饭","Braised Pork Intestine on Rice",1,25],
+  ["酸辣土豆丝盖饭","Hot & Sour Shredded Potato on Rice",1,17],
+  ["青椒土豆丝盖饭","Shredded Potato & Green Pepper on Rice",1,18],
+  ["香干西芹炒腊肉盖饭","Smoked Pork, Dried Tofu & Celery on Rice",0,22]]},
+ {id:"friedrice",zh:"炒饭/炒面",en:"Fried Rice & Fried Noodles",items:[
+  ["蛋炒饭","Egg Fried Rice",0,15],["杂菜炒饭","Vegetable Fried Rice",0,17],
+  ["扬州炒饭","Yangzhou Fried Rice (BBQ pork & shrimp)",0,17],["叉烧炒饭","BBQ Pork Fried Rice",0,17],
+  ["鸡肉炒饭","Chicken Fried Rice",0,17],["牛肉炒饭","Beef Fried Rice",0,17],
+  ["腊肉炒饭","Smoked Pork Fried Rice",0,17],["烂肉豇豆炒饭","Pork Mince & Pickled Long Bean Fried Rice",0,17],
+  ["杂菜炒面","Vegetable Fried Noodles",0,17],["叉烧炒面","BBQ Pork Fried Noodles",0,17],
+  ["鸡肉炒面","Chicken Fried Noodles",0,17],["牛肉炒面","Beef Fried Noodles",0,17],
+  ["腊肉炒面","Smoked Pork Fried Noodles",0,17]]},
+ {id:"souprice",zh:"汤饭",en:"Rice in Soup",items:[
+  ["肉圆子汤饭","Meatball Soup with Rice",0,16],["蹄花汤饭","Pork Trotter Soup with Rice",0,16],
+  ["滋补羊肉汤饭","Lamb Soup with Rice",0,19],["青菜豆腐汤饭","Greens & Tofu Soup with Rice",0,14]]},
+ {id:"pita",zh:"夹饼 · 点心",en:"Chinese Pitas & Buns",items:[
+  ["粉蒸牛肉夹饼","Steamed Spicy Rice-Flour Beef in Pita",1,8],
+  ["卤肉/卤牛肉夹饼","Braised Pork or Spiced Beef in Pita",0,8,{opt:["meat"]}],
+  ["夫妻肺片夹饼","Ox Offal in Chilli Sauce in Pita",1,8],
+  ["肉沫酸豇豆夹饼","Pork Mince & Pickled Long Bean in Pita",1,8],
+  ["拌三丝夹饼","Three-Shred Vegetable Pita",0,8],
+  ["卤肥肠夹饼","Braised Pork Intestine in Pita",0,15],
+  ["蓉城肉包","Pork Bun",0,4,{tag:"preorder"}],
+  ["手工馒头","Handmade Steamed Bun",0,3],
+  ["香酥肉饼","Crispy Pork Pastry",0,5,{opt:["hot"]}],
+  ["叶儿粑（肉馅）","Leaf-Wrapped Sticky Rice Dumpling (pork)",0,4]]},
+ {id:"steamed",zh:"粉蒸类",en:"Steamed in Rice Flour",items:[
+  ["粉蒸牛肉","Steamed Beef with Spicy Rice Flour",1,10],
+  ["粉蒸排骨","Steamed Pork Ribs with Spicy Rice Flour",1,10]]},
+ {id:"sweets",zh:"甜品",en:"Desserts",sizes:["S","L"],noSpice:1,items:[
+  ["冰糖银耳羹（冰镇）","Iced Snow Fungus Soup with Rock Sugar",0,{S:4.5,L:8}],
+  ["红糖冰粉（冰镇）","Iced Jelly with Brown Sugar Syrup",0,{S:6.9,L:8.8}],
+  ["酒酿汤圆（热）","Glutinous Rice Balls in Sweet Rice Wine (hot)",0,11],
+  ["手打红糖糍粑","Handmade Sticky Rice Cake with Brown Sugar",0,15],
+  ["红糖叶儿粑","Leaf-Wrapped Sticky Rice Dumpling (sweet)",0,4,{al:["peanut","walnut","sesame"]}]]},
+ {id:"extra",zh:"加点",en:"Extras",noSpice:1,items:[
+  ["米饭","Steamed Rice (bowl)",0,3],["煎蛋","Fried Egg",0,3.5]]}
+];
+
+/* Dish names in ko / hi / mi / sm, translated from the English names, same order as MENU. */
+const DN = {"cold":[["새콤달콤 매콤 소스 묵무침","मीठी-खट्टी मिर्च सॉस वाली बीन जेली","Tiēre pīni me te wairanu reka, kawa, wera","Selī pi ma le sosi suamalie, oona ma le polo"],["쓰촨식 녹두묵 냉채","सिचुआन स्टाइल ठंडी मूंग बीन जेली","Tiēre pīni mung mātao, momo Sichuan","Selī pi mung mālūlū, faiga Sichuan"],["삼색 채 무침 (미역·당근·건두부)","तीन तरह का कटा सलाद (समुद्री शैवाल, गाजर, सूखा टोफ़ू)","Huamata kōtaratara e toru (rimurimu, kāreti, tōfu maroke)","Salati e tolu (limu, karoti, tofu mamago)"],["쓰촨식 채소절임","सिचुआन अचार","Huawhenua kua pīkaratia, momo Sichuan","Fualā'au fa'amasima, faiga Sichuan"],["쯔란 알감자 튀김","जीरा फ्राइड बेबी आलू","Taewa iti parai me te kumino","Pateta laiti falai ma le kumini"],["매콤 오이무침","मिर्च सॉस वाला खीरा सलाद","Huamata kūkama me te wairanu pepa wera","Salati kukama ma le sosi polo"],["오향 소고기 장조림","मसालेदार स्ट्यू बीफ़","Mīti kau kōhua kakara","Povi kuka lemu ma mea manogi"],["커우수이지 (고추기름 닭냉채)","चिली ऑयल में चिकन (कोउ शुई जी)","Heihei i te hinu pepa wera","Moa i le suāu'u polo"],["등초 닭고기 채소 (보보지)","रैटन पेपर के साथ चिकन और सब्ज़ियाँ","Heihei me te huawhenua, pepa rattan","Moa ma fualā'au ma le pepa rattan"],["오향 곱창 냉채","मसालेदार स्ट्यू पोर्क इंटेस्टाइन","Tero poaka kōhua kakara","Ga'au pua'a kuka i mea manogi"],["매콤 양념 달걀","मिर्च सॉस में मैरिनेटेड अंडा","Hēki kua whakamakūkūtia ki te wairanu pepa wera","Fuamoa fa'asūsū i le sosi polo"],["매운 오리 머리","तीखा डक हेड","Upoko rakiraki wera","Ulu pato vela"],["오향 족발","फाइव-स्पाइस पोर्क ट्रॉटर","Waewae poaka, kakara e rima","Vae pua'a ma mea manogi e lima"],["탕추 돼지갈비","खट्टी-मीठी पोर्क रिब्स","Rara poaka reka, kawa","Ivi'aso'aso pua'a suamalie ma oona"],["풋고추 피단 무침","हरी मिर्च के साथ सेंचुरी एग","Pepa kākāriki me te hēki century","Pepa lanumeamata ma fuamoa century"],["고추기름 돼지귀 무침","चिली ऑयल में पोर्क कान","Taringa poaka i te hinu pepa wera","Taliga pua'a i le suāu'u polo"],["부부폐편 (매콤 소 내장 냉채)","फूची फेईपियन – मिर्च सॉस में बीफ़ ऑफ़ल","Fuqi Feipian – whēkau kau i te wairanu pepa wera","Fuqi Feipian – ga'au povi i le sosi polo"],["어성초 무침 (제철)","मिर्च के साथ हाउटुइनिया सलाद (मौसमी)","Huamata houttuynia me te pepa wera (ā-kaupeka)","Salati houttuynia ma le polo (mo le vaitau)"],["마늘 고추 소스 수육","लहसुन-मिर्च सॉस के साथ कटा पोर्क","Poaka tapatapahi me te wairanu kāriki, pepa wera","Pua'a tipitipi ma le sosi kaliki ma polo"],["시그니처 매운 소고기 육포","सिग्नेचर स्पाइसी बीफ़ जर्की","Mīti kau maroke wera, kai rongonui","Povi mamago vela, mea'ai sili"]],"seafood":[["쏸차이위 (갓절임 생선탕)","अचारी सरसों साग के साथ बासा मछली सूप","Ika basa me te huawhenua pīkara i te hupa","I'a basa ma fualā'au fa'amasima i le supa"],["매운 새우볶음","तीखा फ्राइड झींगा","Kōura parai wera","Ula falai vela"],["생선 조림 (블루코드)","ब्रेज़्ड मछली (ब्लू कॉड)","Ika kōhua (rāwaru)","I'a kuka lemu (blue cod)"],["매운 생선 요리 (블루코드)","हाउस स्पेशल तीखी मछली (ब्लू कॉड)","Ika wera motuhake (rāwaru)","I'a vela fa'apitoa (blue cod)"],["바삭한 탕수 생선 (블루코드)","खट्टी-मीठी सॉस में क्रिस्पी मछली (ब्लू कॉड)","Ika kakape i te wairanu reka, kawa (rāwaru)","I'a falai pa'apa'a i le sosi suamalie ma oona (blue cod)"],["매운 새우 닭발 건식 냄비","तीखा झींगा और चिकन फ़ीट ड्राई पॉट","Kōura me ngā waewae heihei wera, kōhua maroke","Ula ma vae moa vela i le ulo mago"],["청화자오 닭고기 생선구이","हरी सिचुआन मिर्च के साथ ग्रिल्ड मछली और चिकन","Ika tunu me te heihei, pepa Sichuan kākāriki","I'a tunu ma moa ma le pepa Sichuan lanumeamata"],["마라 생선구이와 채소 (블루코드)","सब्ज़ियों के साथ तीखी ग्रिल्ड मछली (ब्लू कॉड)","Ika tunu wera me te huawhenua (rāwaru)","I'a tunu vela ma fualā'au (blue cod)"]],"veg":[["새콤매콤 감자채볶음","खट्टे-तीखे कटे आलू","Taewa kōtaratara wera, kawa","Pateta tipitipi vela ma oona"],["풋고추 감자채볶음","हरी मिर्च के साथ कटे आलू","Taewa kōtaratara me te pepa kākāriki","Pateta tipitipi ma pepa lanumeamata"],["새콤달콤 양배추볶음","खट्टी-मीठी पत्तागोभी","Kāpeti reka, kawa","Kapisi suamalie ma oona"],["마늘 청채볶음","लहसुन के साथ भुनी हरी सब्ज़ियाँ","Huawhenua kākāriki parai me te kāriki","Fualā'au lanumeamata falai ma kaliki"],["브로콜리 볶음","स्टर-फ्राइड ब्रोकली","Broccoli parai","Broccoli falai"],["마파두부","मापो टोफ़ू","Mapo Tōfu","Mapo Tofu"],["돼지고기 깍지콩 마른볶음","कीमे के साथ ड्राई-फ्राइड हरी बीन्स","Pīni kākāriki parai maroke me te poaka mīti","Pi lanumeamata falai mago ma pua'a vavaeina"],["모둠 채소볶음","मिक्स सब्ज़ियाँ स्टर-फ्राई","Huawhenua whakaranu parai","Fualā'au fefiloi falai"],["돼지 골 마파두부","पोर्क ब्रेन के साथ मापो टोफ़ू","Mapo Tōfu me te roro poaka","Mapo Tofu ma fai'ai pua'a"]],"meat":[["위샹러우쓰 (어향 돼지고기채볶음)","यू-शियांग श्रेडेड पोर्क (खट्टा-मीठा-तीखा)","Poaka kōtaratara Yu-Xiang (reka, kawa, wera)","Pua'a tipitipi Yu-Xiang (suamalie, oona, vela)"],["족발 볶음","स्टर-फ्राइड पोर्क ट्रॉटर","Waewae poaka tapahi parai","Vae pua'a tipitipi falai"],["쯔궁식 돼지고기볶음","ज़िगोंग स्टाइल स्टर-फ्राइड पोर्क","Poaka parai, momo Zigong","Pua'a falai, faiga Zigong"],["햇생강 닭볶음","ताज़ी अदरक के साथ फ्राइड चिकन","Heihei parai me te kānihi hou","Moa falai ma sinasina fou"],["미트볼 조림","ब्रेज़्ड छोटे मीटबॉल","Pōro mīti iti kōhua","Meatballs laiti kuka lemu"],["줄기상추 해물 모둠 조림 (어묵·오징어·메추리알)","फ़िश बॉल, स्क्विड, बटेर अंडे और मीट के साथ स्टेम लेट्यूस","Rētihi kakau me ngā pōro ika, ngū, hēki koitareke me te mīti","Letisi ma fish balls, squid, fuamoa quail ma aano"],["탕수육","स्वीट एंड सॉर पोर्क","Poaka reka, kawa","Pua'a suamalie ma oona"],["닭고기 건식 냄비 요리","ब्रेज़्ड चिकन ड्राई पॉट","Heihei kōhua, kōhua maroke","Moa kuka lemu i le ulo mago"],["고기·채소 순두부 전골","मीट और सब्ज़ियों के साथ टोफ़ू पुडिंग सूप पॉट","Kōhua hupa tōfu ngohengohe me te mīti, huawhenua","Ulo supa tofu vaivai ma aano ma fualā'au"],["돌솥 구운고추 순두부 소고기","भुनी मिर्च के साथ स्टोन-पॉट बीफ़ और टोफ़ू पुडिंग","Mīti kau me te tōfu ngohengohe i te kōhua kōhatu, pepa wera tunu","Povi ma tofu vaivai i le ulo ma'a, polo tunu"],["셀러리 고추 소고기볶음","सेलरी और मिर्च के साथ स्टर-फ्राइड बीफ़","Mīti kau parai me te hereri, pepa wera","Povi falai ma seleri ma polo"],["절임채소 돼지간 센불볶음","अचारी सब्ज़ियों के साथ तेज़ आँच पर भुना पोर्क लिवर","Ate poaka parai tere me te huawhenua pīkara","Ate pua'a falai vave ma fualā'au fa'amasima"],["궁보계정","कुंग पाओ चिकन","Heihei Kung Pao","Moa Kung Pao"],["더우츠 회과육","ब्लैक बीन सॉस के साथ ट्वाइस-कुक्ड पोर्क","Poaka tunu kia rua me te wairanu pīni pango","Pua'a kuka fa'alua ma le sosi pi uliuli"],["건두부 셀러리 훈제돼지고기볶음","सूखे टोफ़ू और सेलरी के साथ स्मोक्ड पोर्क","Poaka paowa me te tōfu maroke, hereri","Pua'a fa'aasu ma tofu mamago ma seleri"],["절임채소 돼지콩팥 센불볶음","अचारी सब्ज़ियों के साथ पोर्क किडनी","Whatukuhu poaka parai tere me te huawhenua pīkara","Fatuga'o pua'a falai vave ma fualā'au fa'amasima"],["돼지콩팥·닭모래집 센불볶음","पोर्क किडनी और चिकन गिज़र्ड","Whatukuhu poaka me te kōpū heihei parai tere","Fatuga'o pua'a ma gizzard moa falai vave"],["돼지 곱창 조림","ब्रेज़्ड पोर्क इंटेस्टाइन","Tero poaka kōhua","Ga'au pua'a kuka lemu"],["풋고추·등초 곱창볶음","हरी मिर्च और रैटन पेपर के साथ पोर्क इंटेस्टाइन","Tero poaka me te pepa wera kākāriki, pepa rattan","Ga'au pua'a ma polo lanumeamata ma pepa rattan"],["등초 소고기 (매운 소스)","मिर्च सॉस में रैटन पेपर बीफ़","Mīti kau me te pepa rattan i te wairanu pepa wera","Povi ma pepa rattan i le sosi polo"],["차오자오 소고기 내장탕","किआओजियाओ बीफ़ और ऑफ़ल सूप","Hupa mīti kau me te whēkau, Qiaojiao","Supa povi ma ga'au Qiaojiao"],["매운 오리선지 곱창","मिर्च सॉस में डक ब्लड और पोर्क इंटेस्टाइन","Toto rakiraki me te tero poaka i te wairanu pepa wera","Toto pato ma ga'au pua'a i le sosi polo"],["절인 콩깍지 닭모래집볶음","अचारी बीन्स के साथ चिकन गिज़र्ड","Kōpū heihei me te pīni pīkara","Gizzard moa ma pi fa'amasima"],["쌍초 닭볶음 (절임채소)","अचारी सब्ज़ियों के साथ डबल-पेपर चिकन","Heihei pepa rua me te huawhenua pīkara","Moa pepa lua ma fualā'au fa'amasima"],["할머니표 말린 콩깍지 돼지고기조림","सूखी लंबी बीन्स के साथ दादी का ब्रेज़्ड पोर्क","Poaka kōhua a kui me te pīni roa maroke","Pua'a kuka lemu a le tinamatua ma pi umi mamago"],["라쯔지 (매운 닭튀김)","ला ज़ी जी (तीखे फ्राइड चिकन टुकड़े)","Heihei parai wera (La Zi Ji)","Moa falai vela (La Zi Ji)"],["등초 닭고기 곱창 냄비요리","रैटन पेपर के साथ चिकन और पोर्क इंटेस्टाइन पॉट","Kōhua heihei me te tero poaka, pepa rattan","Ulo moa ma ga'au pua'a ma pepa rattan"],["수이주뉴러우 (매운 국물 소고기)","मिर्च सूप में सिचुआन पोच्ड बीफ़","Mīti kau kōhua i te hupa pepa wera, momo Sichuan","Povi fa'apuna i le supa polo, faiga Sichuan"],["쯔란 양고기볶음","जीरा लैम्ब स्टर-फ्राई","Rēme parai me te kumino","Mamoe falai ma kumini"],["풋고추 돼지고기채볶음","हरी मिर्च के साथ श्रेडेड पोर्क","Poaka kōtaratara me te pepa kākāriki","Pua'a tipitipi ma pepa lanumeamata"],["줄기상추 훈제돼지고기볶음","स्टेम लेट्यूस के साथ स्मोक्ड पोर्क","Poaka paowa me te rētihi kakau","Pua'a fa'aasu ma letisi"]],"maocai":[["채소 마오차이","मिक्स वेज माओ काई","Mao Cai huawhenua whakaranu","Mao Cai fualā'au fefiloi"],["고기·채소 마오차이","मिक्स मीट और वेज माओ काई","Mao Cai mīti me te huawhenua","Mao Cai aano ma fualā'au"],["소고기 마오차이","बीफ़ माओ काई","Mao Cai mīti kau","Mao Cai povi"],["소 천엽 마오차이","बीफ़ ट्राइप माओ काई","Mao Cai puku kau","Mao Cai manava povi"],["마오쉐왕 (오리선지·모둠고기)","माओ श्वे वांग – डक ब्लड और मिक्स मीट","Mao Xue Wang – toto rakiraki me ngā mīti whakaranu","Mao Xue Wang – toto pato ma aano fefiloi"],["고기·해물·채소 모둠 마오차이","मीट, सी-फ़ूड और वेज माओ काई","Mao Cai mīti, kaimoana me te huawhenua","Mao Cai aano, i'a ma figota ma fualā'au"],["돼지 골 마오차이","पोर्क ब्रेन माओ काई","Mao Cai roro poaka","Mao Cai fai'ai pua'a"]],"soup":[["청채 두부탕","हरी सब्ज़ी और टोफ़ू सूप","Hupa huawhenua kākāriki me te tōfu","Supa fualā'au lanumeamata ma tofu"],["콩나물 미트볼탕","बीन स्प्राउट और मीटबॉल सूप","Hupa pīni tupu me ngā pōro mīti","Supa pi totogo ma meatballs"],["족발 다시마탕","पोर्क ट्रॉटर और केल्प सूप","Hupa waewae poaka me te rimurapa","Supa vae pua'a ma limu"],["족발 흰강낭콩탕","पोर्क ट्रॉटर और स्नो बीन सूप","Hupa waewae poaka me te pīni mā","Supa vae pua'a ma pi papa'e"]],"noodles":[["탄탄면","डैन डैन नूडल्स","Kihu Dan Dan","Noodles Dan Dan"],["쏸라펀 (새콤매콤 당면탕, 고기 없음)","खट्टा-तीखा ग्लास नूडल सूप (बिना मीट)","Hupa kihu karaehe wera, kawa (kāore he mīti)","Supa noodles tioata vela ma oona (leai se aano)"],["매운 닭고기 탕면","तीखा चिकन नूडल सूप","Hupa kihu heihei wera","Supa noodles moa vela"],["다진 돼지고기 탕면","कीमा पोर्क नूडल सूप","Hupa kihu me te poaka mīti","Supa noodles ma pua'a vavaeina"],["갓절임 돼지고기채 탕면","अचारी सरसों साग और श्रेडेड पोर्क नूडल सूप","Hupa kihu me te huawhenua pīkara, poaka kōtaratara","Supa noodles ma fualā'au fa'amasima ma pua'a tipitipi"],["홍사오 소고기 탕면","ब्रेज़्ड बीफ़ नूडल सूप","Hupa kihu mīti kau kōhua","Supa noodles povi kuka lemu"],["매운 닭내장 탕면","तीखा चिकन ऑफ़ल नूडल सूप","Hupa kihu whēkau heihei wera","Supa noodles ga'au moa vela"],["표고버섯 닭고기 탕면","चिकन और मशरूम नूडल सूप","Hupa kihu heihei me te harore","Supa noodles moa ma pulouaitu"],["다진 돼지고기 콩깍지 국수","पोर्क कीमा और लंबी बीन्स नूडल्स","Kihu me te poaka mīti, pīni roa","Noodles ma pua'a vavaeina ma pi umi"],["돼지갈비 조림 탕면","ब्रेज़्ड पोर्क रिब नूडल सूप","Hupa kihu rara poaka kōhua","Supa noodles ivi'aso'aso pua'a"],["쓰촨식 닭고기 냉면","श्रेडेड चिकन के साथ सिचुआन ठंडे नूडल्स","Kihu mātao me te heihei kōtaratara, momo Sichuan","Noodles mālūlū ma moa tipitipi, faiga Sichuan"],["청두식 달걀프라이 토마토 탕면","चेंगदू फ्राइड एग और टमाटर नूडल सूप","Hupa kihu hēki parai me te tōmato, momo Chengdu","Supa noodles fuamoa falai ma tamato, faiga Chengdu"],["이빈 란면 (땅콩·참깨·다진 돼지고기)","यिबिन बर्निंग नूडल्स (मूँगफली, तिल और पोर्क कीमा)","Kihu Yibin (pīnati, sesame, poaka mīti)","Noodles Yibin (pinati, sesame, pua'a vavaeina)"],["완짜면 (완두콩·다진 돼지고기)","वान ज़ा नूडल्स (मटर और पोर्क कीमा)","Kihu Wan Za (pī me te poaka mīti)","Noodles Wan Za (pi ma pua'a vavaeina)"],["곱창 조림 탕면","ब्रेज़्ड पोर्क इंटेस्टाइन नूडल सूप","Hupa kihu tero poaka kōhua","Supa noodles ga'au pua'a"],["양고기 탕면","लैम्ब नूडल सूप","Hupa kihu rēme","Supa noodles mamoe"],["라오유면 (다진 돼지고기·죽순절임·더우츠)","लाओ यू नूडल्स (पोर्क कीमा, खट्टे बांस के अंकुर और ब्लैक बीन)","Kihu Lao You (poaka mīti, bamboo pīkara, pīni pango)","Noodles Lao You (pua'a vavaeina, ofe fa'amasima, pi uliuli)"]],"stirnoodle":[["위샹러우쓰 탕면","यू-शियांग पोर्क नूडल सूप","Hupa kihu poaka Yu-Xiang","Supa noodles pua'a Yu-Xiang"],["궁보계정 탕면","कुंग पाओ चिकन नूडल सूप","Hupa kihu heihei Kung Pao","Supa noodles moa Kung Pao"],["절임채소 돼지간 탕면","अचारी सब्ज़ियों के साथ पोर्क लिवर नूडल सूप","Hupa kihu ate poaka me te huawhenua pīkara","Supa noodles ate pua'a ma fualā'au fa'amasima"],["회과육 탕면","ट्वाइस-कुक्ड पोर्क नूडल सूप","Hupa kihu poaka tunu kia rua","Supa noodles pua'a kuka fa'alua"],["돼지콩팥 탕면","पोर्क किडनी नूडल सूप","Hupa kihu whatukuhu poaka","Supa noodles fatuga'o pua'a"],["돼지콩팥·닭모래집 탕면","पोर्क किडनी और चिकन गिज़र्ड नूडल सूप","Hupa kihu whatukuhu poaka me te kōpū heihei","Supa noodles fatuga'o pua'a ma gizzard moa"]],"dumplings":[["군만두","पैन-फ्राइड डम्पलिंग्स","Dumplings parai","Dumplings falai"],["물만두","उबले डम्पलिंग्स","Dumplings kōhua","Dumplings fa'apuna"],["새콤한 국물 물만두","खट्टे सूप में डम्पलिंग्स","Dumplings i te hupa kawa","Dumplings i le supa oona"],["중수이자오 (달콤 간장·고추기름 물만두)","मीठे सोया और मिर्च के साथ झोंग डम्पलिंग्स","Dumplings Zhong me te wairanu soi reka, pepa wera","Dumplings Zhong ma sosi soya suamalie ma polo"]],"wonton":[["고추기름 완탕 (국물 적게)","चिली ऑयल में वॉनटन (कम सूप)","Wonton i te hinu pepa wera (he iti te hupa)","Wonton i le suāu'u polo (supa itiiti)"],["닭육수 완탕","चिकन सूप में वॉनटन","Wonton i te hupa heihei","Wonton i le supa moa"],["건새우·김 닭육수 완탕","सूखे झींगे और समुद्री शैवाल के साथ चिकन सूप में वॉनटन","Wonton me te kōura maroke, rimurimu i te hupa heihei","Wonton ma ula mamago ma limu i le supa moa"],["등초 완탕 (국물 적게)","रैटन पेपर के साथ वॉनटन (कम सूप)","Wonton me te pepa rattan (he iti te hupa)","Wonton ma pepa rattan (supa itiiti)"]],"casserole":[["쓰촨식 삼선 뚝배기 쌀국수","सिचुआन थ्री-डेलिकेसी कैसरोल","Kōhua kihu raihi, kai pai e toru, momo Sichuan","Ulo noodles araisa, mea lelei e tolu, faiga Sichuan"],["소고기 조림 뚝배기 쌀국수","ब्रेज़्ड बीफ़ कैसरोल","Kōhua kihu raihi me te mīti kau kōhua","Ulo noodles araisa ma povi kuka lemu"],["돼지갈비 뚝배기 쌀국수","ब्रेज़्ड पोर्क रिब कैसरोल","Kōhua kihu raihi me te rara poaka","Ulo noodles araisa ma ivi'aso'aso pua'a"],["다진 돼지고기 콩깍지 뚝배기 쌀국수","पोर्क कीमा और लंबी बीन्स कैसरोल","Kōhua kihu raihi me te poaka mīti, pīni roa","Ulo noodles araisa ma pua'a vavaeina ma pi umi"],["매운 닭내장 뚝배기 쌀국수","तीखा चिकन ऑफ़ल कैसरोल","Kōhua kihu raihi me te whēkau heihei wera","Ulo noodles araisa ma ga'au moa vela"],["매운 닭고기 뚝배기 쌀국수","तीखा चिकन कैसरोल","Kōhua kihu raihi me te heihei wera","Ulo noodles araisa ma moa vela"],["갓절임 생선살 뚝배기 쌀국수","अचारी सरसों साग और फ़िश फ़िले कैसरोल","Kōhua kihu raihi me te huawhenua pīkara, ika","Ulo noodles araisa ma fualā'au fa'amasima ma i'a"],["곱창 조림 뚝배기 쌀국수","ब्रेज़्ड पोर्क इंटेस्टाइन कैसरोल","Kōhua kihu raihi me te tero poaka","Ulo noodles araisa ma ga'au pua'a"],["돼지 골 뚝배기 쌀국수","पोर्क ब्रेन कैसरोल","Kōhua kihu raihi me te roro poaka","Ulo noodles araisa ma fai'ai pua'a"],["맑은 국물 족발 뚝배기 쌀국수","साफ़ शोरबे में पोर्क ट्रॉटर कैसरोल","Kōhua kihu raihi me te waewae poaka, hupa mārama","Ulo noodles araisa ma vae pua'a, supa manino"],["라오유 뚝배기 쌀국수 (다진 돼지고기·죽순절임)","लाओ यू कैसरोल (पोर्क कीमा और खट्टे बांस के अंकुर)","Kōhua kihu raihi Lao You (poaka mīti, bamboo pīkara)","Ulo noodles araisa Lao You (pua'a vavaeina ma ofe fa'amasima)"]],"ricebowl":[["소고기 조림 덮밥","चावल पर ब्रेज़्ड बीफ़","Mīti kau kōhua i runga raihi","Povi kuka lemu i luga o araisa"],["다진 돼지고기 콩깍지절임 덮밥","चावल पर पोर्क कीमा और अचारी लंबी बीन्स","Poaka mīti me te pīni roa pīkara i runga raihi","Pua'a vavaeina ma pi umi fa'amasima i luga o araisa"],["돼지갈비 조림 덮밥","चावल पर ब्रेज़्ड पोर्क रिब्स","Rara poaka kōhua i runga raihi","Ivi'aso'aso pua'a i luga o araisa"],["갓절임 돼지고기채 덮밥","चावल पर अचारी सरसों साग और श्रेडेड पोर्क","Huawhenua pīkara me te poaka kōtaratara i runga raihi","Fualā'au fa'amasima ma pua'a tipitipi i luga o araisa"],["마파두부 덮밥","चावल पर मापो टोफ़ू","Mapo Tōfu i runga raihi","Mapo Tofu i luga o araisa"],["표고버섯 닭고기 덮밥","चावल पर चिकन और मशरूम","Heihei me te harore i runga raihi","Moa ma pulouaitu i luga o araisa"],["회과육 덮밥","चावल पर ट्वाइस-कुक्ड पोर्क","Poaka tunu kia rua i runga raihi","Pua'a kuka fa'alua i luga o araisa"],["위샹러우쓰 덮밥","चावल पर यू-शियांग पोर्क","Poaka Yu-Xiang i runga raihi","Pua'a Yu-Xiang i luga o araisa"],["궁보계정 덮밥","चावल पर कुंग पाओ चिकन","Heihei Kung Pao i runga raihi","Moa Kung Pao i luga o araisa"],["돼지간 볶음 덮밥","चावल पर भुना पोर्क लिवर","Ate poaka parai i runga raihi","Ate pua'a falai i luga o araisa"],["돼지콩팥 볶음 덮밥","चावल पर भुनी पोर्क किडनी","Whatukuhu poaka parai i runga raihi","Fatuga'o pua'a falai i luga o araisa"],["돼지콩팥·닭모래집 덮밥","चावल पर पोर्क किडनी और चिकन गिज़र्ड","Whatukuhu poaka me te kōpū heihei i runga raihi","Fatuga'o pua'a ma gizzard moa i luga o araisa"],["곱창 조림 덮밥","चावल पर ब्रेज़्ड पोर्क इंटेस्टाइन","Tero poaka kōhua i runga raihi","Ga'au pua'a i luga o araisa"],["새콤매콤 감자채 덮밥","चावल पर खट्टे-तीखे कटे आलू","Taewa kōtaratara wera, kawa i runga raihi","Pateta tipitipi vela ma oona i luga o araisa"],["풋고추 감자채 덮밥","चावल पर कटे आलू और हरी मिर्च","Taewa kōtaratara me te pepa kākāriki i runga raihi","Pateta tipitipi ma pepa lanumeamata i luga o araisa"],["건두부·셀러리 훈제돼지고기 덮밥","चावल पर स्मोक्ड पोर्क, सूखा टोफ़ू और सेलरी","Poaka paowa, tōfu maroke me te hereri i runga raihi","Pua'a fa'aasu, tofu mamago ma seleri i luga o araisa"]],"friedrice":[["달걀볶음밥","एग फ्राइड राइस","Raihi parai hēki","Araisa falai fuamoa"],["야채볶음밥","वेज फ्राइड राइस","Raihi parai huawhenua","Araisa falai fualā'au"],["양저우볶음밥 (차슈·새우)","यांगझोउ फ्राइड राइस (BBQ पोर्क और झींगा)","Raihi parai Yangzhou (poaka tunu, kōura)","Araisa falai Yangzhou (pua'a tunu ma ula)"],["차슈볶음밥","BBQ पोर्क फ्राइड राइस","Raihi parai poaka tunu","Araisa falai pua'a tunu"],["닭고기볶음밥","चिकन फ्राइड राइस","Raihi parai heihei","Araisa falai moa"],["소고기볶음밥","बीफ़ फ्राइड राइस","Raihi parai mīti kau","Araisa falai povi"],["훈제돼지고기볶음밥","स्मोक्ड पोर्क फ्राइड राइस","Raihi parai poaka paowa","Araisa falai pua'a fa'aasu"],["다진 돼지고기 콩깍지절임 볶음밥","पोर्क कीमा और अचारी लंबी बीन्स फ्राइड राइस","Raihi parai me te poaka mīti, pīni roa pīkara","Araisa falai ma pua'a vavaeina ma pi umi fa'amasima"],["야채볶음면","वेज फ्राइड नूडल्स","Kihu parai huawhenua","Noodles falai fualā'au"],["차슈볶음면","BBQ पोर्क फ्राइड नूडल्स","Kihu parai poaka tunu","Noodles falai pua'a tunu"],["닭고기볶음면","चिकन फ्राइड नूडल्स","Kihu parai heihei","Noodles falai moa"],["소고기볶음면","बीफ़ फ्राइड नूडल्स","Kihu parai mīti kau","Noodles falai povi"],["훈제돼지고기볶음면","स्मोक्ड पोर्क फ्राइड नूडल्स","Kihu parai poaka paowa","Noodles falai pua'a fa'aasu"]],"souprice":[["미트볼 국밥","चावल के साथ मीटबॉल सूप","Hupa pōro mīti me te raihi","Supa meatballs ma araisa"],["족발 국밥","चावल के साथ पोर्क ट्रॉटर सूप","Hupa waewae poaka me te raihi","Supa vae pua'a ma araisa"],["양고기 국밥","चावल के साथ लैम्ब सूप","Hupa rēme me te raihi","Supa mamoe ma araisa"],["청채 두부 국밥","चावल के साथ हरी सब्ज़ी और टोफ़ू सूप","Hupa huawhenua me te tōfu, me te raihi","Supa fualā'au ma tofu ma araisa"]],"pita":[["분증소고기 궈쿠이 (중국식 빵)","पीटा में मसालेदार चावल-आटे वाला स्टीम्ड बीफ़","Mīti kau mamaoa ki te puehu raihi wera, i roto i te pita","Povi fa'avela i le ausa ma falaoamata araisa, i totonu o le pita"],["돼지고기/소고기 조림 궈쿠이","पीटा में ब्रेज़्ड पोर्क या मसालेदार बीफ़","Poaka kōhua, mīti kau kakara rānei, i roto i te pita","Pua'a kuka lemu po'o povi manogi, i totonu o le pita"],["부부폐편 궈쿠이","पीटा में मिर्च सॉस वाला बीफ़ ऑफ़ल","Whēkau kau i te wairanu pepa wera, i roto i te pita","Ga'au povi i le sosi polo, i totonu o le pita"],["다진 돼지고기 콩깍지절임 궈쿠이","पीटा में पोर्क कीमा और अचारी लंबी बीन्स","Poaka mīti me te pīni roa pīkara, i roto i te pita","Pua'a vavaeina ma pi umi fa'amasima, i totonu o le pita"],["삼색 채소 궈쿠이","तीन सब्ज़ियों वाला पीटा","Pita huawhenua kōtaratara e toru","Pita fualā'au e tolu"],["곱창 조림 궈쿠이","पीटा में ब्रेज़्ड पोर्क इंटेस्टाइन","Tero poaka kōhua, i roto i te pita","Ga'au pua'a kuka lemu, i totonu o le pita"],["고기 찐빵","पोर्क बन","Parāoa mamaoa poaka","Keke pua'a"],["수제 만터우 (찐빵)","हाथ से बना स्टीम्ड बन","Parāoa mamaoa hanga-ā-ringa","Falaoa fa'avela i le ausa e fai lima"],["바삭한 고기 파이","क्रिस्पी पोर्क पेस्ट्री","Pai poaka kakape","Pai pua'a pa'apa'a"],["잎에 싼 찹쌀떡 (고기소)","पत्ते में लिपटा स्टिकी राइस डम्पलिंग (पोर्क)","Raihi piripiri tākai ki te rau (poaka)","Araisa pipi'i fusi i le lau (pua'a)"]],"steamed":[["분증소고기 (매운 쌀가루 소고기찜)","मसालेदार चावल के आटे के साथ स्टीम्ड बीफ़","Mīti kau mamaoa me te puehu raihi wera","Povi fa'avela i le ausa ma falaoamata araisa vela"],["분증갈비 (매운 쌀가루 돼지갈비찜)","मसालेदार चावल के आटे के साथ स्टीम्ड पोर्क रिब्स","Rara poaka mamaoa me te puehu raihi wera","Ivi'aso'aso pua'a fa'avela i le ausa ma falaoamata araisa vela"]],"sweets":[["차가운 흰목이버섯 빙당 디저트","रॉक शुगर के साथ ठंडा स्नो फ़ंगस सूप","Hupa harore mā mātao me te huka kōhatu","Supa pulouaitu papa'e mālūlū ma suka ma'a"],["흑설탕 시럽 빙펀","ब्राउन शुगर सिरप के साथ आइस जेली","Tiēre mātao me te tīrapa huka parauri","Selī mālūlū ma suka enaena"],["주냥 찹쌀경단 (따뜻함)","मीठी चावल वाइन में चिपचिपे चावल के गोले (गर्म)","Pōro raihi piripiri i te waina raihi reka (wera)","Fasi araisa pipi'i lapotopoto i le uaina araisa suamalie (vevela)"],["흑설탕 수제 찹쌀떡","ब्राउन शुगर के साथ हाथ से बना स्टिकी राइस केक","Keke raihi piripiri hanga-ā-ringa me te huka parauri","Keke araisa pipi'i e fai lima ma suka enaena"],["잎에 싼 흑설탕 찹쌀떡 (단맛)","पत्ते में लिपटा मीठा स्टिकी राइस डम्पलिंग","Raihi piripiri tākai ki te rau (reka)","Araisa pipi'i fusi i le lau (suamalie)"]],"extra":[["공기밥","चावल (एक कटोरी)","Raihi (he peihana)","Araisa (ipu e tasi)"],["계란프라이","फ्राइड अंडा","Hēki parai","Fuamoa falai"]]};
+const DN_LANGS = ["ko","hi","mi","sm"];
+
+/* ===================== UI TEXT =====================
+   Six interface languages. Dish names stay English + Chinese; everything around them is translated.
+   Any key a language leaves out falls back to English. */
+const LANGS = [["zh","中文"],["en","English"],["ko","한국어"],["hi","हिन्दी"],["mi","Māori"],["sm","Samoa"]];
+const T = {
+ zh:{tel:"[电话待填]",storeName:"四川小吃",brandSub:"Panda Noodle Express",open:"营业中",hours:"[营业时间待填]",addr:"[北岸地址待填]",search:"搜索菜名，例如 担担面 / dan dan",
+  legend:"🌶 有辣椒标记的菜可选小辣、中辣、大辣；没有辣椒标记的可以加辣。",
+  allergyT:"过敏与饮食提示",
+  allergy:"如有过敏、食物不耐受或其他健康状况，请在下单前咨询店员。本店会尽量提供配料信息，但由于厨房和器具共用，无法保证任何菜品完全不含某种过敏原。实际出品可能与菜单描述和图片略有不同。",
+  aiBtn:"AI 点餐助手",checkout:"查看购物车",add:"加入购物车",size:"份量",spice:"辣度",qty:"数量",
+  sp:["小辣","中辣","大辣"],nsp:["不辣","加辣"],cart:"购物车",empty:"购物车是空的",total:"合计",
+  name:"取餐人姓名",phone:"手机号",time:"取餐时间",asap:"尽快（约 20 分钟）",notes:"备注（可选）",submit:"提交订单（到店付款）",
+  demoNote:"演示版：订单不会真正发送给餐厅。正式版会推送到厨房平板或小票机。",done:"订单已提交（演示）",doneMsg:"谢谢！正式版会在这里显示订单号和预计取餐时间。",
+  added:"已加入购物车",noRes:"没有找到相关菜品",aiTitle:"AI 点餐助手",send:"发送",
+  aiSub:"演示版：按本店菜单数据推荐，正式版接入大模型和语音。",
+  aiHello:"你好！我可以帮你挑菜。可以这样问我：\n· 两个人，预算 80 块，不吃辣\n· 夫妻肺片是什么？辣不辣？\n· 有什么招牌菜？",
+  quick:["两个人，预算80，不吃辣","四个人，预算150","夫妻肺片是什么？","担担面有花生吗？","有什么招牌菜？"],
+  addAll:"全部加入购物车",pickup:"自取",contains:"含",alNote:"菜单注明含有：",askPh:"输入你的需求…",sep:"、",
+  noteNoodles:"S 150g · M 225g · L 300g，可换米线、宽/细红薯粉",noteCasserole:"可换面条、宽/细红薯粉",
+  og:{base:"主食",filling:"馅料",broth:"汤底",meat:"肉类",hot:"口味"},
+  ov:{base:["面条","米线","宽红薯粉","细红薯粉"],filling:["白菜猪肉","韭菜猪肉"],broth:["清汤","红汤"],meat:["卤肉","卤牛肉"],hot:["辣","不辣"]},
+  al:{peanut:"花生",walnut:"核桃",sesame:"芝麻"},tg:{seasonal:"时令",signature:"招牌",preorder:"5个以上请提前预订"}},
+
+ en:{tel:"[Phone TBC]",storeName:"Panda Noodle Express",brandSub:"四川小吃 · Sichuan Snacks",open:"Open",hours:"[Hours TBC]",addr:"[North Shore address TBC]",search:"Search dishes, e.g. dan dan / 担担面",
+  legend:"🌶 Chilli-marked dishes come mild, medium or hot. Others can be made spicy on request.",
+  allergyT:"Food allergy & dietary advisory",
+  allergy:"If you have any food allergy, intolerance or medical condition, please talk to our staff before ordering. We share preparation areas and equipment, so we cannot guarantee any dish is free from a specific allergen. Dishes served may differ slightly from the descriptions and images.",
+  aiBtn:"AI Order Helper",checkout:"View cart",add:"Add to cart",size:"Size",spice:"Spice level",qty:"Quantity",
+  sp:["Mild","Medium","Hot"],nsp:["Not spicy","Make it spicy"],cart:"Your order",empty:"Your cart is empty",total:"Total",
+  name:"Name for pickup",phone:"Mobile",time:"Pickup time",asap:"ASAP (about 20 min)",notes:"Notes (optional)",submit:"Place order (pay at pickup)",
+  demoNote:"Demo: this order is not sent to the restaurant. The live version sends it to the kitchen tablet or printer.",done:"Order placed (demo)",doneMsg:"Thank you! The live version shows your order number and pickup time here.",
+  added:"Added to cart",noRes:"No matching dishes",aiTitle:"AI Order Helper",send:"Send",
+  aiSub:"Demo: recommends from this restaurant's menu data. The live version adds an AI model and voice.",
+  aiHello:"Hi! I can help you choose. Try:\n· 2 people, $80, not spicy\n· What is Fuqi Feipian? Is it spicy?\n· What are your signature dishes?",
+  quick:["2 people, $80, not spicy","4 people, $150","What is Fuqi Feipian?","Do Dan Dan Noodles have peanuts?","Signature dishes?"],
+  addAll:"Add all to cart",pickup:"Pickup",contains:"Contains ",alNote:"Menu states it contains: ",askPh:"Type what you'd like…",sep:", ",
+  noteNoodles:"S 150g · M 225g · L 300g. Swap for rice noodles or wide/thin glass noodles",noteCasserole:"Swap for wheat noodles or wide/thin glass noodles",
+  og:{base:"Base",filling:"Filling",broth:"Broth",meat:"Meat",hot:"Flavour"},
+  ov:{base:["Wheat noodles","Rice noodles","Wide glass noodles","Thin glass noodles"],filling:["Pork & cabbage","Pork & chives"],broth:["Clear broth","Spicy broth"],meat:["Braised pork","Spiced beef"],hot:["Spicy","Not spicy"]},
+  al:{peanut:"peanut",walnut:"walnut",sesame:"sesame"},tg:{seasonal:"Seasonal",signature:"Signature",preorder:"Pre-order 5+"}},
+
+ ko:{tel:"[전화번호 미정]",open:"영업 중",hours:"[영업시간 미정]",addr:"[노스쇼어 주소 미정]",search:"메뉴 검색 (예: dan dan / 担担面)",
+  legend:"🌶 고추 표시가 있는 메뉴는 순한맛·중간맛·매운맛 중에서 고를 수 있고, 표시가 없는 메뉴도 맵게 요청할 수 있습니다.",
+  allergyT:"알레르기 및 식이 안내",
+  allergy:"식품 알레르기나 불내증, 건강 문제가 있으시면 주문 전에 직원에게 문의해 주세요. 주방과 조리 도구를 함께 쓰기 때문에 특정 알레르기 유발 성분이 전혀 없다고 보장할 수 없습니다. 실제 음식은 메뉴 설명이나 사진과 조금 다를 수 있습니다.",
+  aiBtn:"AI 주문 도우미",checkout:"장바구니 보기",add:"장바구니에 담기",size:"사이즈",spice:"맵기",qty:"수량",
+  sp:["순한맛","중간맛","매운맛"],nsp:["안 맵게","맵게"],cart:"주문 내역",empty:"장바구니가 비어 있습니다",total:"합계",
+  name:"픽업하실 분 성함",phone:"휴대폰 번호",time:"픽업 시간",asap:"최대한 빨리 (약 20분)",notes:"요청 사항 (선택)",submit:"주문하기 (매장에서 결제)",
+  demoNote:"데모: 이 주문은 식당으로 전송되지 않습니다. 정식 버전에서는 주방 태블릿이나 프린터로 전송됩니다.",done:"주문 완료 (데모)",doneMsg:"감사합니다! 정식 버전에서는 여기에 주문 번호와 픽업 시간이 표시됩니다.",
+  added:"장바구니에 담았습니다",noRes:"검색 결과가 없습니다",aiTitle:"AI 주문 도우미",send:"보내기",
+  aiSub:"데모: 이 식당의 메뉴 데이터로 추천합니다. 지금은 영어와 중국어 질문을 이해하며, 정식 버전에서 AI 모델과 음성이 추가됩니다.",
+  aiHello:"안녕하세요! 메뉴 고르는 것을 도와드릴게요. 데모 버전은 지금 영어와 중국어 질문을 이해해요. 예:\n· 2 people, $80, not spicy\n· What is Mapo Tofu?",
+  addAll:"모두 장바구니에 담기",pickup:"픽업",contains:"포함: ",alNote:"메뉴에 표기된 성분: ",askPh:"원하시는 것을 입력하세요…",
+  noteNoodles:"S 150g · M 225g · L 300g. 쌀국수나 넓은/가는 당면으로 바꿀 수 있습니다",noteCasserole:"밀면이나 넓은/가는 당면으로 바꿀 수 있습니다",
+  og:{base:"면 종류",filling:"소",broth:"국물",meat:"고기",hot:"맛"},
+  ov:{base:["밀면","쌀국수","넓은 당면","가는 당면"],filling:["돼지고기·배추","돼지고기·부추"],broth:["맑은 국물","매운 국물"],meat:["돼지고기 조림","소고기 장조림"],hot:["매운맛","안 매운맛"]},
+  al:{peanut:"땅콩",walnut:"호두",sesame:"참깨"},tg:{seasonal:"제철",signature:"대표 메뉴",preorder:"5개 이상은 미리 예약"},
+  cat:{cold:"냉채",seafood:"해산물",veg:"채소·두부",meat:"돼지·소·양·닭고기",maocai:"마오차이 (훠궈식 요리)",soup:"탕",noodles:"면 요리",stirnoodle:"볶음 토핑 탕면",dumplings:"만두",wonton:"완탕",casserole:"뚝배기 쌀국수",ricebowl:"덮밥",friedrice:"볶음밥·볶음면",souprice:"국밥",pita:"중국식 빵·샌드위치",steamed:"쌀가루 찜",sweets:"디저트",extra:"추가"}},
+
+ hi:{tel:"[फ़ोन नंबर अभी तय नहीं]",open:"खुला है",hours:"[समय अभी तय नहीं]",addr:"[नॉर्थ शोर का पता अभी तय नहीं]",search:"डिश खोजें, जैसे dan dan / 担担面",
+  legend:"🌶 मिर्च के निशान वाली डिश हल्की, मध्यम या तेज़ तीखी बन सकती है। बाकी डिश भी कहने पर तीखी बनाई जा सकती है।",
+  allergyT:"खाद्य एलर्जी और आहार संबंधी सूचना",
+  allergy:"अगर आपको किसी खाने से एलर्जी, असहिष्णुता या कोई स्वास्थ्य समस्या है, तो ऑर्डर करने से पहले हमारे स्टाफ़ से बात करें। हमारी रसोई और बर्तन साझा हैं, इसलिए हम गारंटी नहीं दे सकते कि कोई डिश किसी खास एलर्जन से पूरी तरह मुक्त है। परोसी गई डिश विवरण और तस्वीरों से थोड़ी अलग हो सकती है।",
+  aiBtn:"AI ऑर्डर सहायक",checkout:"कार्ट देखें",add:"कार्ट में जोड़ें",size:"साइज़",spice:"तीखापन",qty:"मात्रा",
+  sp:["हल्का तीखा","मध्यम तीखा","बहुत तीखा"],nsp:["तीखा नहीं","तीखा बनाएँ"],cart:"आपका ऑर्डर",empty:"आपका कार्ट खाली है",total:"कुल",
+  name:"पिकअप के लिए नाम",phone:"मोबाइल नंबर",time:"पिकअप का समय",asap:"जल्द से जल्द (लगभग 20 मिनट)",notes:"नोट (वैकल्पिक)",submit:"ऑर्डर करें (पिकअप पर भुगतान)",
+  demoNote:"डेमो: यह ऑर्डर रेस्टोरेंट को नहीं भेजा जाता। असली वर्ज़न में ऑर्डर रसोई के टैबलेट या प्रिंटर पर जाएगा।",done:"ऑर्डर हो गया (डेमो)",doneMsg:"धन्यवाद! असली वर्ज़न में यहाँ ऑर्डर नंबर और पिकअप का समय दिखेगा।",
+  added:"कार्ट में जोड़ दिया",noRes:"कोई डिश नहीं मिली",aiTitle:"AI ऑर्डर सहायक",send:"भेजें",
+  aiSub:"डेमो: इस रेस्टोरेंट के मेन्यू से सुझाव देता है। अभी यह अंग्रेज़ी और चीनी समझता है; असली वर्ज़न में AI मॉडल और आवाज़ जुड़ेगी।",
+  aiHello:"नमस्ते! मैं डिश चुनने में आपकी मदद कर सकता हूँ। डेमो अभी अंग्रेज़ी और चीनी में सवाल समझता है, जैसे:\n· 2 people, $80, not spicy\n· What is Mapo Tofu?",
+  addAll:"सब कार्ट में जोड़ें",pickup:"पिकअप",contains:"इसमें है: ",alNote:"मेन्यू के अनुसार इसमें है: ",askPh:"अपनी पसंद लिखें…",
+  noteNoodles:"S 150g · M 225g · L 300g. राइस नूडल्स या चौड़े/पतले ग्लास नूडल्स से बदल सकते हैं",noteCasserole:"गेहूँ के नूडल्स या चौड़े/पतले ग्लास नूडल्स से बदल सकते हैं",
+  og:{base:"नूडल्स",filling:"भरावन",broth:"शोरबा",meat:"मीट",hot:"स्वाद"},
+  ov:{base:["गेहूँ के नूडल्स","राइस नूडल्स","चौड़े ग्लास नूडल्स","पतले ग्लास नूडल्स"],filling:["पोर्क और पत्तागोभी","पोर्क और चाइव्स"],broth:["सादा शोरबा","तीखा शोरबा"],meat:["ब्रेज़्ड पोर्क","मसालेदार बीफ़"],hot:["तीखा","तीखा नहीं"]},
+  al:{peanut:"मूँगफली",walnut:"अखरोट",sesame:"तिल"},tg:{seasonal:"मौसमी",signature:"खास डिश",preorder:"5 या ज़्यादा के लिए पहले से ऑर्डर करें"},
+  cat:{cold:"ठंडे व्यंजन",seafood:"सी-फ़ूड",veg:"सब्ज़ियाँ और टोफ़ू",meat:"पोर्क, बीफ़, लैम्ब और चिकन",maocai:"माओ काई (हॉट पॉट व्यंजन)",soup:"सूप",noodles:"नूडल्स",stirnoodle:"स्टर-फ्राई टॉपिंग वाला नूडल सूप",dumplings:"डम्पलिंग्स",wonton:"वॉनटन",casserole:"कैसरोल राइस नूडल्स",ricebowl:"राइस बाउल",friedrice:"फ्राइड राइस और फ्राइड नूडल्स",souprice:"सूप में चावल",pita:"चाइनीज़ पीटा और बन",steamed:"चावल के आटे में भाप से पके व्यंजन",sweets:"मिठाइयाँ",extra:"अतिरिक्त"}},
+
+ mi:{tel:"[Nama waea – kei te tatari]",open:"E tuwhera ana",hours:"[Ngā hāora – kei te tatari]",addr:"[Wāhitau ki Te Raki Paewhenua – kei te tatari]",search:"Rapua he kai, hei tauira: dan dan / 担担面",
+  legend:"🌶 Ko ngā kai he tohu tiare ōna, ka taea te tono kia ngāwari, kia waenga, kia wera rawa rānei. Ka taea hoki te whakawera i ētahi atu kai mēnā ka tono.",
+  allergyT:"He pānui mō te mate pāwera kai",
+  allergy:"Mēnā he mate pāwera kai tōu, he kai kāore e pai ki tō tinana, he take hauora rānei, kōrero ki ā mātou kaimahi i mua i tō ōta. He kotahi te wāhi tunu kai me ngā taputapu, nō reira kāore e taea e mātou te kī taurangi kāore he pāwera i tētahi kai. Tērā pea he rerekē paku te kai ka tukuna i ngā whakaahuatanga me ngā pikitia.",
+  aiBtn:"Kaiāwhina Ōta AI",checkout:"Tirohia te kete",add:"Tāpiri ki te kete",size:"Te rahi",spice:"Te wera",qty:"Te maha",
+  sp:["Ngāwari","Waenga","Wera rawa"],nsp:["Kaua e wera","Kia wera"],cart:"Tō ōta",empty:"Kei te kau tō kete",total:"Tapeke",
+  name:"Ingoa mō te tiki",phone:"Waea pūkoro",time:"Te wā tiki",asap:"Ināianei tonu (tata ki te 20 meneti)",notes:"He kōrero āpiti (kōwhiringa)",submit:"Tukuna te ōta (utu ina tiki)",
+  demoNote:"Whakaaturanga: kāore tēnei ōta e tukuna ki te wharekai. Ko te putanga tūturu ka tuku ki te papa rorohiko, ki te pūreta rānei o te kīhini.",done:"Kua tukuna te ōta (whakaaturanga)",doneMsg:"Ngā mihi! Ko te putanga tūturu ka whakaatu i konei i te nama ōta me te wā tiki.",
+  added:"Kua tāpirihia ki te kete",noRes:"Kāore he kai e hāngai ana",aiTitle:"Kaiāwhina Ōta AI",send:"Tukua",
+  aiSub:"Whakaaturanga: ka tūtohu mai i te tahua o tēnei wharekai. I tēnei wā ka mārama ki te reo Pākehā me te reo Hainamana; ā muri ake ka tāpirihia he tauira AI me te reo kōrero.",
+  aiHello:"Kia ora! Ka āwhina ahau i a koe ki te kōwhiri kai. I tēnei wā ka mārama te whakaaturanga ki te reo Pākehā me te reo Hainamana, hei tauira:\n· 2 people, $80, not spicy\n· What is Mapo Tofu?",
+  addAll:"Tāpiria katoatia ki te kete",pickup:"Tiki",contains:"Kei roto: ",alNote:"E ai ki te tahua, kei roto: ",askPh:"Tuhia tō hiahia…",
+  noteNoodles:"S 150g · M 225g · L 300g. Ka taea te whakakapi ki te kihu raihi, ki te kihu karaehe whānui/kikokore rānei",noteCasserole:"Ka taea te whakakapi ki te kihu witi, ki te kihu karaehe whānui/kikokore rānei",
+  og:{base:"Kihu",filling:"Whakakī",broth:"Hupa",meat:"Mīti",hot:"Te reka"},
+  ov:{base:["Kihu witi","Kihu raihi","Kihu karaehe whānui","Kihu karaehe kikokore"],filling:["Poaka me te kāpeti","Poaka me te riki"],broth:["Hupa mārama","Hupa wera"],meat:["Poaka kōhua","Mīti kau kakara"],hot:["Wera","Kaua e wera"]},
+  al:{peanut:"pīnati",walnut:"wōnati",sesame:"sesame"},tg:{seasonal:"Ā-kaupeka",signature:"Kai rongonui",preorder:"Ōta wawe mō te 5 neke atu"},
+  cat:{cold:"Kai mātao",seafood:"Kaimoana",veg:"Huawhenua me te tōfu",meat:"Poaka, mīti kau, hipi me te heihei",maocai:"Mao Cai (kai kōhua wera)",soup:"Hupa",noodles:"Kihu",stirnoodle:"Hupa kihu me te kīnaki parai",dumplings:"Dumplings",wonton:"Wonton",casserole:"Kihu raihi kōhua uku",ricebowl:"Raihi me te kīnaki",friedrice:"Raihi parai me te kihu parai",souprice:"Raihi i te hupa",pita:"Pita Hainamana me ngā parāoa",steamed:"Kai kōhua mamaoa",sweets:"Kai reka",extra:"Tāpiri"}},
+
+ sm:{tel:"[Numera telefoni – o lo'o fa'atali]",open:"Tatala",hours:"[Itula tatala – o lo'o fa'atali]",addr:"[Tuatusi i North Shore – o lo'o fa'atali]",search:"Su'e se mea'ai, fa'ata'ita'iga: dan dan / 担担面",
+  legend:"🌶 O mea'ai e iai le fa'ailoga o le pepa vela e mafai ona fai e vela teisi, vela ogatotonu, pe vela tele. O isi mea'ai e mafai ona fa'avela pe a talosagaina.",
+  allergyT:"Fa'amatalaga mo allergy o mea'ai",
+  allergy:"Afai e iai sou allergy i se mea'ai, pe lē talia e lou tino se mea'ai, pe iai se ma'i, fa'amolemole talanoa i le aufaigaluega a'o le'i e oka. E fa'aaogā fa'atasi le umukuka ma meafaigaluega, o lea e lē mafai ona matou fa'amautinoa e leai se mea e fa'atupu ai se allergy i so'o se mea'ai. E ono 'ese'ese teisi le mea'ai e tu'uina atu mai fa'amatalaga ma ata.",
+  aiBtn:"Fesoasoani Oka AI",checkout:"Va'ai le ato",add:"Fa'aopoopo i le ato",size:"Lapo'a",spice:"Vela",qty:"Aofa'i",
+  sp:["Vela teisi","Vela ogatotonu","Vela tele"],nsp:["Lē vela","Fa'avela"],cart:"Lau oka",empty:"E leai se mea i lau ato",total:"Aofa'i atoa",
+  name:"Igoa mo le piki",phone:"Numera telefoni feavea'i",time:"Taimi e piki ai",asap:"Vave e mafai (pe tusa ma le 20 minute)",notes:"Fa'amatalaga (filifiliga)",submit:"Tu'uina le oka (totogi pe a piki)",
+  demoNote:"Fa'ata'ita'iga: e lē 'auina atu lenei oka i le faleaiga. O le fa'aliliuga moni o le a 'auina i le tablet po'o le lomitusi i le umukuka.",done:"Ua tu'uina le oka (fa'ata'ita'iga)",doneMsg:"Fa'afetai! O le fa'aliliuga moni o le a fa'aali iinei le numera o le oka ma le taimi e piki ai.",
+  added:"Ua fa'aopoopo i le ato",noRes:"E leai ni mea'ai e fetaui",aiTitle:"Fesoasoani Oka AI",send:"'Auina",
+  aiSub:"Fa'ata'ita'iga: e fautuaina mai le lisi o mea'ai a lenei faleaiga. I le taimi nei e malamalama i le Igilisi ma le gagana Saina; o le a fa'aopoopo mulimuli ane le AI ma le leo.",
+  aiHello:"Talofa! E mafai ona ou fesoasoani ia te oe e filifili mea'ai. I le taimi nei e malamalama le fa'ata'ita'iga i le Igilisi ma le gagana Saina, fa'ata'ita'iga:\n· 2 people, $80, not spicy\n· What is Mapo Tofu?",
+  addAll:"Fa'aopoopo uma i le ato",pickup:"Piki",contains:"E iai: ",alNote:"E tusa ai ma le lisi, e iai: ",askPh:"Tusi mai le mea e te mana'o ai…",
+  noteNoodles:"S 150g · M 225g · L 300g. E mafai ona sui i noodles araisa po'o noodles tioata lautele/manifinifi",noteCasserole:"E mafai ona sui i noodles saito po'o noodles tioata lautele/manifinifi",
+  og:{base:"Noodles",filling:"Mea i totonu",broth:"Supa",meat:"Aano o manu",hot:"Tofo"},
+  ov:{base:["Noodles saito","Noodles araisa","Noodles tioata lautele","Noodles tioata manifinifi"],filling:["Pua'a ma kapisi","Pua'a ma chives"],broth:["Supa manino","Supa vela"],meat:["Pua'a kuka lemū","Povi kuka i mea manogi"],hot:["Vela","Lē vela"]},
+  al:{peanut:"pinati",walnut:"walnut",sesame:"sesame"},tg:{seasonal:"Mo le vaitau",signature:"Mea'ai sili",preorder:"Oka muamua mo le 5 pe sili atu"},
+  cat:{cold:"Mea'ai mālūlū",seafood:"I'a ma figota",veg:"Fualā'au ma tofu",meat:"Pua'a, povi, mamoe ma moa",maocai:"Mao Cai (mea'ai ulo vevela)",soup:"Supa",noodles:"Noodles",stirnoodle:"Supa noodles ma mea falai",dumplings:"Dumplings",wonton:"Wonton",casserole:"Noodles araisa i le ulo",ricebowl:"Ipu araisa",friedrice:"Araisa falai ma noodles falai",souprice:"Araisa i le supa",pita:"Pita Saina ma keke",steamed:"Mea'ai fa'avela i le ausa",sweets:"Mea'ai suamalie",extra:"Fa'aopoopo"}}
+};
+["ko","hi","mi","sm"].forEach(k=>{ T[k] = Object.assign({}, T.en, T[k]); });
+
+/* ===================== STATE ===================== */
+let lang = "zh";
+try{ lang = localStorage.getItem("pne.lang") || "zh"; }catch(e){}
+if(!T[lang]) lang="zh";
+document.getElementById("langs").innerHTML = LANGS.map(([k,v])=>`<button data-l="${k}" lang="${k}">${v}</button>`).join("");
+let cart = [];
+const ITEMS = [];   // flat list with ids
+MENU.forEach(c=>c.items.forEach((r,i)=>{
+  const [zh,en,sp,p,x={}] = r;
+  let sizes;
+  if (x.sz) sizes = x.sz.map(s=>({zh:s[0],en:s[1],price:s[2]}));
+  else if (p && typeof p==="object") sizes = Object.keys(p).map(k=>({zh:k,en:k,price:p[k]}));
+  else sizes = [{zh:"",en:"",price:p}];
+  const tr={}; const row=(DN[c.id]||[])[i]; if(row) DN_LANGS.forEach((k,j)=>tr[k]=row[j]);
+  ITEMS.push({id:c.id+"-"+i,cat:c.id,zh,en,tr,sp:!!sp,ns:!!c.noSpice,sizes,opt:x.opt||c.opt||[],tag:x.tag,al:x.al||[]});
+}));
+const byId = id => ITEMS.find(d=>d.id===id);
+const money = n => "$"+n.toFixed(2);
+const L = () => T[lang];
+const nm = d => lang==="zh"? d.zh : lang==="en"? d.en : (d.tr[lang]||d.en);
+const nm2 = d => lang==="zh"? d.en : lang==="en"? d.zh : (d.tr[lang]? d.en+" · "+d.zh : d.zh);
+const sl = s => lang==="zh"? s.zh : s.en;
+const catName = c => lang==="zh"? c.zh : ((L().cat||{})[c.id] || c.en);
+const catSub = c => lang==="zh"? c.en : c.zh;
+const alList = d => d.al.map(a=>L().al[a]).join(L().sep);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===================== RENDER MENU ===================== */
+function renderMenu(filter=""){
+  const f = filter.trim().toLowerCase();
+  let html = `<div class="peek"></div><div class="legend">${L().legend}</div>`, any=false, tabs="";
+  MENU.forEach(c=>{
+    const list = ITEMS.filter(d=>d.cat===c.id && (!f || d.zh.includes(f) || d.en.toLowerCase().includes(f) || Object.values(d.tr).some(t=>t.toLowerCase().includes(f))));
+    if(!list.length) return;
+    any = true;
+    tabs += `<button data-t="${c.id}">${esc(catName(c))}</button>`;
+    const note = c.noteKey && L()[c.noteKey];
+    html += `<section class="cat" id="c-${c.id}"><h2>${esc(catName(c))}<small>${esc(catSub(c))}</small></h2>`+
+      (note?`<div class="note">${esc(note)}</div>`:"")+`<div class="list">`+
+      list.map(d=>`<div class="dish" data-add="${d.id}">
+        <div class="dbody">
+          <div class="dname">${esc(nm(d))}${d.sp?'<span class="chili">🌶</span>':""}</div>
+          <div class="dsub">${esc(nm2(d))}</div>
+          ${(d.tag?`<span class="tag">${L().tg[d.tag]}</span>`:"")+(d.al.length?`<span class="tag">${L().contains}${alList(d)}</span>`:"")}
+          <div class="prices">${d.sizes.length===1&&!d.sizes[0].zh?`<b>${money(d.sizes[0].price)}</b>`:d.sizes.map(s=>`<span>${sl(s)} <b>${money(s.price)}</b></span>`).join("")}</div>
+        </div>
+        <button class="add" aria-label="add">+</button></div>`).join("")+`</div></section>`;
+  });
+  if(!any) html += `<p class="empty">${L().noRes}</p>`;
+  $("#menu").innerHTML = html;
+  $("#tabs").innerHTML = tabs;
+  observe();
+  const first=document.querySelector("#tabs button"); if(first && !document.querySelector("#tabs button.on")) first.classList.add("on");
+}
+let io, lockScroll=false, lockTimer;
+/* Highlight a tab and slide only the tab bar (never the page) so it stays visible. */
+function setActive(id){
+  const bar=$("#tabs"); let on=null;
+  bar.querySelectorAll("button").forEach(b=>{ const hit=b.dataset.t===id; b.classList.toggle("on",hit); if(hit) on=b; });
+  if(on) bar.scrollTo({left: on.offsetLeft - bar.clientWidth/2 + on.offsetWidth/2, behavior:"smooth"});
+}
+/* Jump to a category so its heading sits just under the sticky search + tab bar. */
+function goCat(id){
+  const sec=document.getElementById("c-"+id); if(!sec) return;
+  const navH=document.querySelector(".nav").offsetHeight;
+  sec.style.scrollMarginTop=(navH+4)+"px";
+  lockScroll=true; setActive(id);
+  sec.scrollIntoView({behavior:"smooth", block:"start"});
+  const done=()=>{ lockScroll=false; clearTimeout(lockTimer); window.removeEventListener("scrollend",done); };
+  window.addEventListener("scrollend",done);
+  clearTimeout(lockTimer); lockTimer=setTimeout(done, 2500);
+}
+function observe(){
+  if(io) io.disconnect();
+  const navH=document.querySelector(".nav").offsetHeight;
+  io = new IntersectionObserver(es=>{
+    if(lockScroll) return;
+    es.forEach(e=>{ if(e.isIntersecting) setActive(e.target.id.slice(2)); });
+  },{rootMargin:`-${navH+10}px 0px -60% 0px`});
+  document.querySelectorAll("section.cat").forEach(s=>io.observe(s));
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(el=>{ const v=L()[el.dataset.i]; if(typeof v==="string") el.textContent=v; });
+  document.querySelectorAll("#langs button").forEach(b=>b.classList.toggle("on", b.dataset.l===lang));
+  $("#askIn").placeholder = L().askPh;
+  $("#quick").innerHTML = L().quick.map(q=>`<button type="button">${q}</button>`).join("");
+  renderMenu(); renderCartBar();
+}
+
+/* ===================== ADD SHEET ===================== */
+let pick;
+function openAdd(id){
+  const d = byId(id);
+  pick = {d, size:0, spice: d.sp?1:0, opts:{}, qty:1};
+  d.opt.forEach(k=>pick.opts[k]=0);
+  drawAdd(); show("#addSheet");
+}
+function drawAdd(){
+  const d = pick.d, l = L();
+  const chip = (arr,sel,key)=>`<div class="chips">${arr.map((t,i)=>`<button data-k="${key}" data-v="${i}" class="${i===sel?"on":""}">${t}</button>`).join("")}</div>`;
+  let h = `<button class="x" data-close>×</button><h3>${esc(nm(d))} ${d.sp?'<span class="chili">🌶</span>':""}</h3><p class="sub">${esc(nm2(d))}</p>`;
+  if(d.sizes.length>1 || d.sizes[0].zh) h += `<div class="grp"><label class="t">${l.size}</label>${chip(d.sizes.map(s=>`${sl(s)} · ${money(s.price)}`),pick.size,"size")}</div>`;
+  if(!d.ns) h += `<div class="grp"><label class="t">${l.spice}</label>${chip(d.sp?l.sp:l.nsp,pick.spice,"spice")}</div>`;
+  d.opt.forEach(k=>{ h += `<div class="grp"><label class="t">${l.og[k]}</label>${chip(l.ov[k],pick.opts[k],"o:"+k)}</div>`; });
+  if(d.al.length) h += `<p class="demo">${l.alNote}${alList(d)}</p>`;
+  h += `<div class="grp"><label class="t">${l.qty}</label><div class="qty"><button data-q="-1">−</button><b>${pick.qty}</b><button data-q="1">+</button></div></div>`;
+  h += `<button class="primary" data-confirm>${l.add} · ${money(d.sizes[pick.size].price*pick.qty)}</button>`;
+  $("#addSheet").innerHTML = h;
+}
+$("#addSheet").addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.k){ const k=b.dataset.k, v=+b.dataset.v; if(k==="size") pick.size=v; else if(k==="spice") pick.spice=v; else pick.opts[k.slice(2)]=v; drawAdd(); }
+  else if(b.dataset.q){ pick.qty=Math.max(1,pick.qty+ +b.dataset.q); drawAdd(); }
+  else if(b.hasAttribute("data-confirm")){ addToCart(pick.d.id,pick.size,pick.spice,pick.opts,pick.qty); hide(); toast(L().added); }
+});
+function addToCart(id,size,spice,opts,qty){
+  const key = JSON.stringify([id,size,spice,opts]);
+  const ex = cart.find(c=>c.key===key);
+  if(ex) ex.qty+=qty; else cart.push({key,id,size,spice,opts,qty});
+  renderCartBar();
+}
+function lineDesc(c){
+  const d=byId(c.id), l=L(), parts=[];
+  if(d.sizes[c.size].zh) parts.push(sl(d.sizes[c.size]));
+  if(!d.ns) parts.push((d.sp?l.sp:l.nsp)[c.spice]);
+  Object.keys(c.opts).forEach(k=>parts.push(l.ov[k][c.opts[k]]));
+  return parts.join(" · ");
+}
+const cartTotal = ()=>cart.reduce((s,c)=>s+byId(c.id).sizes[c.size].price*c.qty,0);
+const cartCount = ()=>cart.reduce((s,c)=>s+c.qty,0);
+function renderCartBar(){
+  const n = cartCount();
+  $("#dock").classList.toggle("has", n>0);
+  $("#cbCnt").textContent = n; $("#cbTot").textContent = money(cartTotal());
+}
+
+/* ===================== CART & CHECKOUT ===================== */
+function drawCart(){
+  const l=L();
+  let h = `<button class="x" data-close>×</button><h3>${l.cart} · ${l.pickup}</h3>`;
+  if(!cart.length){ h += `<p class="empty">${l.empty}</p>`; $("#cartSheet").innerHTML=h; return; }
+  h += cart.map((c,i)=>{ const d=byId(c.id); return `<div class="cline"><div class="n"><b>${esc(nm(d))}</b><small>${lineDesc(c)}</small></div>
+      <div class="q"><button data-ci="${i}" data-d="-1">−</button>${c.qty}<button data-ci="${i}" data-d="1">+</button></div>
+      <b>${money(d.sizes[c.size].price*c.qty)}</b></div>`; }).join("");
+  h += `<div class="sum"><span>${l.total}</span><span>${money(cartTotal())}</span></div>
+    <form id="co">
+    <div class="field"><label>${l.name}</label><input required name="n"></div>
+    <div class="field"><label>${l.phone}</label><input required name="p" type="tel" inputmode="tel" placeholder="02x xxx xxxx"></div>
+    <div class="field"><label>${l.time}</label><select name="t"><option>${l.asap}</option>${slots()}</select></div>
+    <div class="field"><label>${l.notes}</label><textarea name="m" rows="2"></textarea></div>
+    <p class="demo">${l.demoNote}</p>
+    <button class="primary">${l.submit} · ${money(cartTotal())}</button></form>`;
+  $("#cartSheet").innerHTML = h;
+}
+function slots(){
+  const out=[], d=new Date(); d.setMinutes(Math.ceil((d.getMinutes()+30)/15)*15,0,0);
+  for(let i=0;i<8;i++){ out.push(`<option>${d.toTimeString().slice(0,5)}</option>`); d.setMinutes(d.getMinutes()+15); }
+  return out.join("");
+}
+$("#cartSheet").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-ci]"); if(!b) return;
+  const c=cart[+b.dataset.ci]; c.qty+= +b.dataset.d; if(c.qty<=0) cart.splice(+b.dataset.ci,1);
+  renderCartBar(); drawCart();
+});
+$("#cartSheet").addEventListener("submit",e=>{
+  e.preventDefault();
+  $("#cartSheet").innerHTML = `<button class="x" data-close>×</button><h3>✓ ${L().done}</h3><p class="sub" style="margin-top:8px">${L().doneMsg}</p><button class="primary" data-close>OK</button>`;
+  cart=[]; renderCartBar();
+});
+
+/* ===================== AI HELPER (demo, rule-based) =====================
+   Rules: only dishes from ITEMS are ever named or added; allergens never confirmed unless the menu states them. */
+const FAV = ["口水鸡","夫妻肺片","麻婆豆腐","宫保鸡丁","鱼香肉丝","水煮牛肉","豉香回锅肉","九里辣子鸡","招牌麻辣牛肉干","干煸四季豆","糖醋里脊","孜然羊肉","酸辣土豆丝","蒜蓉爆青菜","藤椒牛肉","毛血旺"];
+const MILD = ["卤牛肉","拌三丝","糖醋排骨","糖醋里脊","干煸四季豆","孜然羊肉","红烧小肉丸","鲜莴笋三鲜烩","蒜蓉爆青菜","清炒西兰花","糖醋莲白","炒罗汉斋"];
+const CN = {一:1,两:2,二:2,三:3,四:4,五:5,六:6,七:7,八:8};
+function parse(q){
+  const s=q.toLowerCase();
+  let people=null, m;
+  if((m=s.match(/(\d+|[一两二三四五六七八])\s*(个人|个|人|位)/))) people = CN[m[1]]||+m[1];
+  else if((m=s.match(/(\d+)\s*(people|persons|pax|of us)/))) people=+m[1];
+  let budget=null;
+  if((m=s.match(/(?:预算|budget|\$|under|within)\s*\$?\s*(\d+)/))||(m=s.match(/(\d+)\s*(块|元|刀|纽币|dollars|nzd)/))) budget=+m[1];
+  if(budget===null && people!==null && (m=s.match(/[，,\s](\d{2,3})(?!\d)/))) budget=+m[1];
+  const mild = /不辣|不吃辣|不能吃辣|微辣|no spic|not spicy|non.?spicy|mild|no chil/.test(s);
+  return {people,budget,mild};
+}
+function findDish(q){
+  const s=q.toLowerCase(); let best=null;
+  const common=(a,b)=>{ let m=0; for(let i=0;i<a.length;i++) for(let j=i+m+1;j<=a.length;j++){ if(b.includes(a.slice(i,j))) m=j-i; else break; } return m; };
+  ITEMS.forEach(d=>{
+    const zh=d.zh.replace(/[（(].*?[）)]/g,"");
+    const en=d.en.toLowerCase().replace(/\(.*?\)/g,"").replace(/ – .*$/,"").trim();
+    // Chinese: longest shared run of ≥3 characters ("担担面" finds 川香担担面); exact names win ties.
+    const cz = common(zh,s), sz = cz>=Math.min(3,zh.length) && cz>1 ? cz + (cz===zh.length?0.5:0) : 0;
+    const se = en.length>3 && s.includes(en) ? en.length/3 : 0;
+    const sc = Math.max(sz,se);
+    if(sc && (!best||sc>best.sc||(sc===best.sc&&d.zh.length<best.d.zh.length))) best={d,sc};
+  });
+  return best&&best.d;
+}
+function recommend({people,budget,mild}){
+  const n = people||2, dishes = Math.min(6,Math.max(2,n+1));
+  let left = budget? budget - 3*n : Infinity;  // keep room for rice
+  const pickList=[], used=new Set();
+  const pool = (mild? MILD : FAV).map(z=>ITEMS.find(d=>d.zh===z && ["cold","veg","meat","maocai"].includes(d.cat))).filter(Boolean);
+  const take = (pred)=>{ for(const d of pool){ if(used.has(d.id)||!pred(d)) continue; const p=d.sizes[0].price; if(p<=left){ pickList.push({d,size:0}); used.add(d.id); left-=p; return true; } } return false; };
+  take(d=>d.cat==="cold");
+  take(d=>d.cat==="veg");
+  while(pickList.length<dishes && take(d=>d.cat!=="cold")){}
+  return pickList;
+}
+function reply(q){
+  const zh = /[一-鿿]/.test(q), t = (a,b)=> zh?a:b;
+  const s = q.toLowerCase();
+  const d = findDish(q);
+  if(d && /过敏|花生|坚果|麸质|海鲜|allerg|peanut|nut|gluten|sesame|芝麻|egg|鸡蛋|dairy|奶/.test(s)){
+    const known = d.al.length? t(`菜单注明这道菜含有：${d.al.map(a=>T.zh.al[a]).join("、")}。`,`The menu states it contains: ${d.al.map(a=>T.en.al[a]).join(", ")}. `):t(`菜单上没有标注${d.zh}的过敏原。`,`The menu doesn't list allergens for ${d.en}. `);
+    return {text: known + t("其他过敏原信息还没有经过店家确认，厨房和器具也是共用的。如有过敏，请下单前一定向店员确认。","Other allergen details haven't been confirmed by the restaurant, and the kitchen shares equipment. If you have an allergy, please check with our staff before ordering.")};
+  }
+  if(/过敏|allerg/.test(s)) return {text:t("过敏原信息需要以店员确认为准。请告诉我你在问哪道菜，或者下单前直接问店员。","Please check allergens with our staff before ordering. Tell me which dish you're asking about.")};
+  const p = parse(q);
+  if(p.people||p.budget||/推荐|recommend|suggest|点什么|吃什么/.test(s)&&!d){
+    const list = recommend(p);
+    if(!list.length) return {text:t("这个预算有点紧，可以试试一碗面或盖饭（$12 起），或者把预算提高一点。","That budget is a bit tight. A noodle soup or rice bowl starts at $12, or try a slightly higher budget.")};
+    const n=p.people||2, sum=list.reduce((a,x)=>a+x.d.sizes[x.size].price,0)+3*n;
+    const head = t(`给 ${n} 位推荐${p.mild?"（都不辣）":""}：`, `For ${n}${p.mild?" (nothing spicy)":""}:`);
+    list.push({d:byId("extra-0"),size:0,qty:n});
+    return {text:head, rec:list, foot:t(`合计约 ${money(sum)}（含 ${n} 碗米饭）${p.budget?`，预算 $${p.budget}`:""}。`,`About ${money(sum)} incl. ${n} rice${p.budget?`, budget $${p.budget}`:""}.`)};
+  }
+  if(d){
+    const c = MENU.find(c=>c.id===d.cat);
+    const sp = d.sp? t("菜单上有辣椒标记，可选小辣、中辣、大辣。","It's chilli-marked on the menu: choose mild, medium or hot.") : t("默认不辣，想吃辣可以加辣。","Not spicy by default; we can make it spicy.");
+    const pr = d.sizes.map(x=>(x.zh?x[zh?"zh":"en"]+" ":"")+money(x.price)).join(" / ");
+    return {text:t(`${d.zh}（${d.en}）\n分类：${c.zh}\n${sp}\n价格：${pr}`,`${d.en} (${d.zh})\nSection: ${c.en}\n${sp}\nPrice: ${pr}`), rec:[{d,size:0}]};
+  }
+  if(/招牌|特色|signature|popular|best|famous|必点/.test(s)){
+    const l=["招牌麻辣牛肉干","口水鸡","夫妻肺片","麻婆豆腐","九里辣子鸡","川香担担面"].map(z=>ITEMS.find(x=>x.zh===z)).filter(Boolean).map(d=>({d,size:0}));
+    return {text:t("很多客人会点这几道：","Popular picks:"), rec:l};
+  }
+  return {text:t("我可以按人数、预算、辣不辣帮你推荐，也可以介绍某道菜。比如：「三个人，预算 100，不吃辣」或「水煮牛肉是什么」。","I can suggest dishes by group size, budget and spice, or explain a dish. Try “3 people, $100, not spicy” or “What is Sichuan Poached Beef?”")};
+}
+let lastRec=null;
+function say(who,text,rec,foot){
+  const div=document.createElement("div"); div.className="m "+who; div.textContent=text;
+  if(rec){
+    lastRec=rec;
+    const box=document.createElement("div"); box.className="rec";
+    box.innerHTML = rec.map(x=>`<div><span>${esc(nm(x.d))}${x.d.sp?" 🌶":""}${x.qty>1?" ×"+x.qty:""}</span><b>${money(x.d.sizes[x.size].price*(x.qty||1))}</b></div>`).join("")+
+      (foot?`<small>${foot}</small>`:"")+`<button data-addall>${L().addAll}</button>`;
+    div.appendChild(box);
+  }
+  $("#msgs").appendChild(div); $("#msgs").scrollTop=1e9;
+}
+function ask(q){
+  if(!q.trim()) return;
+  say("u",q); const r=reply(q); setTimeout(()=>say("a",r.text,r.rec,r.foot),250);
+}
+$("#askForm").addEventListener("submit",e=>{ e.preventDefault(); ask($("#askIn").value); $("#askIn").value=""; });
+$("#quick").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) ask(b.textContent); });
+$("#msgs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-addall]"); if(!b) return;
+  const box=b.closest(".m"); const rec = box.__rec || lastRec;
+  rec.forEach(x=>{ const d=x.d; const o={}; d.opt.forEach(k=>o[k]=0); addToCart(d.id,x.size,d.sp?1:0,o,x.qty||1); });
+  b.disabled=true; b.textContent="✓"; toast(L().added);
+});
+
+/* ===================== SHEETS & EVENTS ===================== */
+let openSheet=null;
+function show(sel){ hide(); openSheet=$(sel); openSheet.classList.add("show"); $("#mask").classList.add("show"); }
+function hide(){ if(openSheet) openSheet.classList.remove("show"); openSheet=null; $("#mask").classList.remove("show"); }
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-close]")||e.target.id==="mask") return hide();
+  const a=e.target.closest("[data-add]"); if(a) return openAdd(a.dataset.add);
+  const t=e.target.closest("#tabs button"); if(t) return goCat(t.dataset.t);
+  const lb=e.target.closest("#langs button");
+  if(lb){ lang=lb.dataset.l; try{localStorage.setItem("pne.lang",lang);}catch(err){} applyLang(); }
+});
+$("#cbGo").onclick=()=>{ drawCart(); show("#cartSheet"); };
+$("#fab").onclick=()=>{ if(!$("#msgs").children.length) say("a",L().aiHello); show("#aiSheet"); setTimeout(()=>$("#askIn").focus(),250); };
+let tt; function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),1400); }
+/* Backdrop motion: the picture starts just under the red header, rides up with it,
+   then drifts slowly so more pandas come into view as the menu scrolls. */
+{
+  const img=document.querySelector(".bg img"), hero=document.querySelector(".hero");
+  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ticking=false;
+  const place=()=>{
+    ticking=false;
+    const vh=innerHeight, sy=scrollY, max=Math.max(1,document.documentElement.scrollHeight-vh);
+    const travel=still?0:Math.max(0,img.offsetHeight-vh+40);
+    const y=Math.max(0,hero.offsetHeight-sy) - travel*Math.min(1,sy/max);
+    img.style.transform=`translate3d(0,${y.toFixed(1)}px,0)`;
+  };
+  const req=()=>{ if(!ticking){ ticking=true; requestAnimationFrame(place); } };
+  addEventListener("scroll",req,{passive:true}); addEventListener("resize",req);
+  img.addEventListener("load",req); req();
+}
+applyLang();
+</script>
+</body>
+</html>
