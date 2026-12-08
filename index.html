@@ -59,8 +59,6 @@ section.cat{padding-top:20px}
 .prices span{color:var(--muted);white-space:nowrap}
 .add{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
-/* room under the last category so tapping it can still bring its heading to the top */
-main::after{content:"";display:block;height:calc(100vh - 300px)}
 footer{max-width:var(--w);margin:20px auto 0;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 footer h3{font-size:13px;color:var(--ink);margin-bottom:4px}
 
@@ -570,12 +568,25 @@ function goCat(id){
   const sec=document.getElementById("c-"+id); if(!sec) return;
   const navH=document.querySelector(".nav").offsetHeight;
   sec.style.scrollMarginTop=(navH+4)+"px";
+  // A short category near the end can't reach the top on its own: add just enough room under the page for this jump.
+  const root=document.documentElement, menu=$("#menu");
+  menu.style.paddingBottom="";
+  const below=root.scrollHeight-(sec.getBoundingClientRect().top+window.scrollY);
+  const need=innerHeight-navH-4-below;
+  if(need>0) menu.style.paddingBottom=need+"px";
   lockScroll=true; setActive(id);
   sec.scrollIntoView({behavior:"smooth", block:"start"});
   const done=()=>{ lockScroll=false; clearTimeout(lockTimer); window.removeEventListener("scrollend",done); };
   window.addEventListener("scrollend",done);
   clearTimeout(lockTimer); lockTimer=setTimeout(done, 2500);
 }
+/* Drop that temporary room as soon as it is out of sight, so a normal scroll to the end has no gap. */
+addEventListener("scroll",()=>{
+  const menu=$("#menu"), pad=parseFloat(menu.style.paddingBottom)||0;
+  if(!pad||lockScroll) return;
+  const root=document.documentElement;
+  if(scrollY+innerHeight < root.scrollHeight-pad-$("footer").offsetHeight-40) menu.style.paddingBottom="";
+},{passive:true});
 function observe(){
   if(io) io.disconnect();
   const navH=document.querySelector(".nav").offsetHeight;
