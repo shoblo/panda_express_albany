@@ -137,6 +137,48 @@ footer{background:rgba(255,255,255,.82);border-radius:14px;padding:12px 14px;mar
 .ask button{background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+.dish.out{opacity:.55}
+.tag.out{background:#eee;color:#666}
+.desc{font-size:13.5px;color:#444;margin-top:6px}
+.kcal{font-size:12px;color:#777;margin-top:2px}
+.aihead{display:flex;align-items:center;gap:8px}
+.tts{margin-left:auto;margin-right:34px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:14px;background:#fff;opacity:.5}
+.tts.on{opacity:1;border-color:var(--green)}
+.talkrow{display:flex;gap:8px;align-items:stretch;padding-top:6px}
+.talkrow .ask{flex:1;min-width:0;padding-top:0}
+.talkrow .ask input{min-width:0}
+.talkrow .ask button,.mode{white-space:nowrap}
+.talk{flex:1;min-height:50px;border-radius:14px;background:var(--green);color:#fff;font-size:16px;font-weight:700;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.talk.down{background:#1f6b3f;transform:scale(.98)}
+.talk.cancel{background:#b3261e}
+.mode{flex:none;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;font-size:13px}
+[hidden]{display:none!important}
+.rechint{text-align:center;font-size:13px;color:#555;height:0;overflow:hidden;transition:height .15s}
+.rechint.show{height:22px}
+.rechint.show::before{content:"● ";color:#d33;animation:blink 1s infinite}
+.rechint.cancel{color:#b3261e}
+@keyframes blink{50%{opacity:.2}}
+.m.wait{opacity:.65;font-style:italic}
+.m.wide{align-self:stretch;max-width:none}
+.cards{margin-top:8px;display:flex;flex-direction:column;gap:6px;font-style:normal;white-space:normal}
+.staff{white-space:normal}
+.card{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.card.out{opacity:.55}
+.card .ci{flex:1;min-width:0}
+.card .ci b{display:block;font-size:14px}
+.card .ci small{display:block;font-size:12px;color:#666;white-space:normal}
+.card .cp{font-weight:700;font-size:13.5px}
+.card button{flex:none;min-width:36px;height:34px;border-radius:9px;background:var(--green);color:#fff;font-weight:700;font-size:17px}
+.card button:disabled{background:#9bb9a6}
+.ctot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.ctot button{background:var(--green);color:#fff;border-radius:9px;padding:8px 12px;font-weight:700}
+.ctot button:disabled{background:#9bb9a6}
+.staff{margin-top:8px;font-size:13px;background:#fff8e6;border:1px solid #f3dfae;border-radius:8px;padding:6px 8px}
+.undo{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:6px 6px 6px 16px;
+  display:flex;gap:12px;align-items:center;font-size:14px;z-index:61;opacity:0;pointer-events:none;transition:opacity .2s}
+.undo.show{opacity:1;pointer-events:auto}
+.undo button{background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -179,14 +221,20 @@ footer{background:rgba(255,255,255,.82);border-radius:14px;padding:12px 14px;mar
 <div class="sheet" id="aiSheet">
   <button class="x" data-close>×</button>
   <div class="chat">
-    <h3 data-i="aiTitle">AI 点餐助手</h3>
-    <p class="sub" data-i="aiSub"></p>
+    <div class="aihead"><h3 data-i="aiTitle">AI 点餐助手</h3><button class="tts" id="ttsBtn" type="button" aria-label="read aloud">🔊</button></div>
+    <p class="sub" id="aiSub"></p>
     <div class="msgs" id="msgs"></div>
     <div class="quick" id="quick"></div>
-    <form class="ask" id="askForm"><input id="askIn" autocomplete="off"><button data-i="send">发送</button></form>
+    <div class="rechint" id="recHint"></div>
+    <div class="talkrow">
+      <button class="talk" id="talk" type="button" hidden>按住 说话</button>
+      <form class="ask" id="askForm"><input id="askIn" autocomplete="off"><button data-i="send">发送</button></form>
+      <button class="mode" id="modeBtn" type="button" hidden></button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo"><span id="undoMsg"></span><button id="undoBtn" type="button">撤销</button></div>
 
 <script>
 /* ===================== MENU DATA =====================
@@ -500,6 +548,54 @@ const T = {
   cat:{cold:"Mea'ai mālūlū",seafood:"I'a ma figota",veg:"Fualā'au ma tofu",meat:"Pua'a, povi, mamoe ma moa",maocai:"Mao Cai (mea'ai ulo vevela)",soup:"Supa",noodles:"Noodles",stirnoodle:"Supa noodles ma mea falai",dumplings:"Dumplings",wonton:"Wonton",casserole:"Noodles araisa i le ulo",ricebowl:"Ipu araisa",friedrice:"Araisa falai ma noodles falai",souprice:"Araisa i le supa",pita:"Pita Saina ma keke",steamed:"Mea'ai fa'avela i le ausa",sweets:"Mea'ai suamalie",extra:"Fa'aopoopo"}}
 };
 ["ko","hi","mi","sm"].forEach(k=>{ T[k] = Object.assign({}, T.en, T[k]); });
+/* ===================== AI HELPER TEXT (6 languages) ===================== */
+const AIT = {
+zh:{soldOut:"今日售罄",kcal:"约 {n} 千卡（估算）",hold:"按住 说话",release:"松开 发送",cancelUp:"上滑 取消",cancelNow:"松开手指，取消发送",
+  thinking:"想一想…",hearing:"正在识别…",tooShort:"说话时间太短",micDenied:"用不了麦克风，已切换到打字",notHeard:"没听清，请再说一次",
+  busy:"现在有点忙，请过一会儿再试",net:"网络不太好，请再试一次",undo:"撤销",addedN:"已加入 {n} 件",cartChanged:"购物车已更新",undone:"已撤销",
+  staff:"这个问题请直接问店员，他们最清楚。",read:"朗读",add1:"加入",liveSub:"按住按钮说话（中文或英文都可以），我来推荐，结果可以一键加入购物车。",
+  demoSub:"演示模式：AI 还没连上，现在是简单的规则回答。",liveHello:"你好！按住下面的按钮说话就行，比如：\n· 两个人，预算 80，不吃辣\n· 担担面有花生吗？\n· 来一份口水鸡，加一碗米饭",
+  typeMode:"打字",voiceMode:"说话"},
+en:{soldOut:"Sold out today",kcal:"About {n} kcal (estimate)",hold:"Hold to talk",release:"Release to send",cancelUp:"Slide up to cancel",cancelNow:"Let go to cancel",
+  thinking:"Thinking…",hearing:"Listening back…",tooShort:"Too short — hold while you speak",micDenied:"Microphone unavailable, switched to typing",notHeard:"Sorry, I didn't catch that. Please try again.",
+  busy:"We're a bit busy right now. Please try again shortly.",net:"Connection problem. Please try again.",undo:"Undo",addedN:"Added {n} item(s)",cartChanged:"Cart updated",undone:"Undone",
+  staff:"Please ask our staff about this — they'll know best.",read:"Read aloud",add1:"Add",liveSub:"Hold the button and speak (English or Chinese). I'll suggest dishes you can add in one tap.",
+  demoSub:"Demo mode: the AI isn't connected yet, so these are simple rule-based answers.",liveHello:"Hi! Hold the button below and talk, for example:\n· 2 people, $80, not spicy\n· Do Dan Dan Noodles have peanuts?\n· One Kou Shui Ji and a rice, please",
+  typeMode:"Type",voiceMode:"Talk"},
+ko:{soldOut:"오늘 품절",kcal:"약 {n} kcal (추정)",hold:"누르고 말하기",release:"놓으면 전송",cancelUp:"위로 밀어 취소",cancelNow:"손을 떼면 취소",
+  thinking:"생각 중…",hearing:"듣는 중…",tooShort:"너무 짧아요",micDenied:"마이크를 쓸 수 없어 입력 모드로 바꿨어요",notHeard:"잘 못 들었어요. 다시 말씀해 주세요.",
+  busy:"지금 조금 바빠요. 잠시 후 다시 시도해 주세요.",net:"연결에 문제가 있어요. 다시 시도해 주세요.",undo:"취소",addedN:"{n}개 담았어요",cartChanged:"장바구니가 바뀌었어요",undone:"취소했어요",
+  staff:"이 부분은 직원에게 직접 물어봐 주세요.",read:"읽어주기",add1:"담기",liveSub:"버튼을 누른 채 말씀하세요 (지금은 영어·중국어가 가장 정확해요).",
+  demoSub:"데모 모드: AI가 아직 연결되지 않았어요.",liveHello:"안녕하세요! 아래 버튼을 누른 채 말씀하세요. 예:\n· 2 people, $80, not spicy\n· Do Dan Dan Noodles have peanuts?",
+  typeMode:"입력",voiceMode:"말하기"},
+hi:{soldOut:"आज ख़त्म",kcal:"लगभग {n} kcal (अनुमान)",hold:"दबाकर बोलें",release:"छोड़ें तो भेजें",cancelUp:"रद्द करने के लिए ऊपर खिसकाएँ",cancelNow:"छोड़ें तो रद्द",
+  thinking:"सोच रहा हूँ…",hearing:"सुन रहा हूँ…",tooShort:"बहुत छोटा था",micDenied:"माइक्रोफ़ोन नहीं मिला, टाइपिंग पर बदल दिया",notHeard:"समझ नहीं आया, कृपया फिर से बोलें।",
+  busy:"अभी थोड़ी भीड़ है, कृपया थोड़ी देर में कोशिश करें।",net:"कनेक्शन में दिक्कत है, फिर से कोशिश करें।",undo:"वापस लें",addedN:"{n} आइटम जोड़े",cartChanged:"कार्ट बदला गया",undone:"वापस लिया",
+  staff:"यह बात कृपया स्टाफ़ से पूछें।",read:"पढ़कर सुनाएँ",add1:"जोड़ें",liveSub:"बटन दबाकर बोलें (अभी अंग्रेज़ी और चीनी सबसे सही चलती हैं)।",
+  demoSub:"डेमो मोड: AI अभी जुड़ा नहीं है।",liveHello:"नमस्ते! नीचे का बटन दबाकर बोलें, जैसे:\n· 2 people, $80, not spicy\n· Do Dan Dan Noodles have peanuts?",
+  typeMode:"टाइप",voiceMode:"बोलें"},
+mi:{soldOut:"Kua pau i tēnei rā",kcal:"Tata ki te {n} kcal (whakatau tata)",hold:"Pēhia kia kōrero",release:"Tukua kia tukuna",cancelUp:"Kumea ake hei whakakore",cancelNow:"Tukua hei whakakore",
+  thinking:"E whakaaro ana…",hearing:"E whakarongo ana…",tooShort:"He poto rawa",micDenied:"Kāore e taea te hopuoro, kua huri ki te patopato",notHeard:"Kāore i rongo pai. Kōrero anō, koa.",
+  busy:"He pukumahi i tēnei wā. Whakamātau anō ā muri ake.",net:"He raru hononga. Whakamātau anō.",undo:"Whakakore",addedN:"Kua tāpiria e {n}",cartChanged:"Kua whakahouhia te kete",undone:"Kua whakakorehia",
+  staff:"Pātai atu ki ngā kaimahi mō tēnei.",read:"Pānui",add1:"Tāpiri",liveSub:"Pēhia te pātene ka kōrero (ko te reo Pākehā me te reo Hainamana te tino tika i tēnei wā).",
+  demoSub:"Whakaaturanga: kāore anō te AI kia hono.",liveHello:"Kia ora! Pēhia te pātene i raro ka kōrero, hei tauira:\n· 2 people, $80, not spicy\n· Do Dan Dan Noodles have peanuts?",
+  typeMode:"Patopato",voiceMode:"Kōrero"},
+sm:{soldOut:"Ua uma i le aso",kcal:"Pe tusa {n} kcal (fa'atatau)",hold:"Oomi e tautala",release:"Tu'u e lafo",cancelUp:"Tosoina i luga e fa'aleaoga",cancelNow:"Tu'u e fa'aleaoga",
+  thinking:"O lo'o mafaufau…",hearing:"O lo'o fa'alogo…",tooShort:"Pu'upu'u tele",micDenied:"E le mafai le masini fa'aleo, ua sui i le tusitusi",notHeard:"Ou te le'i lagona lelei. Toe tautala mai.",
+  busy:"Ua pisi i le taimi nei. Toe taumafai mulimuli ane.",net:"E iai se fa'afitauli feso'ota'iga. Toe taumafai.",undo:"Toe fa'afo'i",addedN:"Ua fa'aopoopo {n}",cartChanged:"Ua toe fa'afou le ato",undone:"Ua toe fa'afo'i",
+  staff:"Fa'amolemole fesili i le aufaigaluega.",read:"Faitau leo tele",add1:"Fa'aopoopo",liveSub:"Oomi le ki ma tautala (o le Igilisi ma le gagana Saina e sili ona sa'o i le taimi nei).",
+  demoSub:"Fa'ata'ita'iga: e le'i feso'ota'i le AI.",liveHello:"Talofa! Oomi le ki i lalo ma tautala, fa'ata'ita'iga:\n· 2 people, $80, not spicy\n· Do Dan Dan Noodles have peanuts?",
+  typeMode:"Tusitusi",voiceMode:"Tautala"}
+};
+const ALX = {
+zh:{peanut:"花生",nuts:"坚果",sesame:"芝麻",gluten:"麸质（小麦）",egg:"蛋",milk:"奶",fish:"鱼",crustacean:"虾蟹",mollusc:"鱿鱼等软体类",soy:"大豆"},
+en:{peanut:"peanut",nuts:"tree nuts",sesame:"sesame",gluten:"gluten (wheat)",egg:"egg",milk:"milk",fish:"fish",crustacean:"crustacean",mollusc:"mollusc",soy:"soy"},
+ko:{nuts:"견과류",gluten:"글루텐(밀)",egg:"달걀",milk:"우유",fish:"생선",crustacean:"갑각류",mollusc:"연체류",soy:"대두"},
+hi:{nuts:"मेवे",gluten:"ग्लूटेन (गेहूँ)",egg:"अंडा",milk:"दूध",fish:"मछली",crustacean:"झींगा/केकड़ा",mollusc:"स्क्विड आदि",soy:"सोया"},
+mi:{nuts:"nati",gluten:"kuratini (witi)",egg:"hēki",milk:"miraka",fish:"ika",crustacean:"kōura, pāpaka",mollusc:"ngū me ērā atu",soy:"soi"},
+sm:{nuts:"nati",gluten:"gluten (saito)",egg:"fuamoa",milk:"susu",fish:"i'a",crustacean:"ula, pa'a",mollusc:"squid ma isi",soy:"soya"}
+};
+Object.keys(T).forEach(k=>{ Object.assign(T[k], AIT.en, AIT[k]||{}); T[k].al = Object.assign({}, ALX.en, ALX[k]||{}, T[k].al); });
 
 /* ===================== STATE ===================== */
 let lang = "zh";
@@ -507,16 +603,30 @@ try{ lang = localStorage.getItem("pne.lang") || "zh"; }catch(e){}
 if(!T[lang]) lang="zh";
 document.getElementById("langs").innerHTML = LANGS.map(([k,v])=>`<button data-l="${k}" lang="${k}">${v}</button>`).join("");
 let cart = [];
-const ITEMS = [];   // flat list with ids
-MENU.forEach(c=>c.items.forEach((r,i)=>{
-  const [zh,en,sp,p,x={}] = r;
-  let sizes;
-  if (x.sz) sizes = x.sz.map(s=>({zh:s[0],en:s[1],price:s[2]}));
-  else if (p && typeof p==="object") sizes = Object.keys(p).map(k=>({zh:k,en:k,price:p[k]}));
-  else sizes = [{zh:"",en:"",price:p}];
-  const tr={}; const row=(DN[c.id]||[])[i]; if(row) DN_LANGS.forEach((k,j)=>tr[k]=row[j]);
-  ITEMS.push({id:c.id+"-"+i,cat:c.id,zh,en,tr,sp:!!sp,ns:!!c.noSpice,sizes,opt:x.opt||c.opt||[],tag:x.tag,al:x.al||[]});
-}));
+const ITEMS = [];   // flat list with ids, filled from the built-in menu, then from /api/menu when the site is live
+let CATS = [];
+const NOTE_KEYS = {noodles:"noteNoodles", casserole:"noteCasserole"};
+function loadBuiltin(){
+  ITEMS.length = 0;
+  CATS = MENU.map(c=>({id:c.id, zh:c.zh, en:c.en, noteKey:c.noteKey}));
+  MENU.forEach(c=>c.items.forEach((r,i)=>{
+    const [zh,en,sp,p,x={}] = r;
+    let sizes;
+    if (x.sz) sizes = x.sz.map(s=>({zh:s[0],en:s[1],price:s[2]}));
+    else if (p && typeof p==="object") sizes = Object.keys(p).map(k=>({zh:k,en:k,price:p[k]}));
+    else sizes = [{zh:"",en:"",price:p}];
+    const tr={}; const row=(DN[c.id]||[])[i]; if(row) DN_LANGS.forEach((k,j)=>tr[k]=row[j]);
+    ITEMS.push({id:c.id+"-"+i,cat:c.id,zh,en,tr,sp:!!sp,ns:!!c.noSpice,sizes,opt:x.opt||c.opt||[],tag:x.tag,al:(x.al||[]).map(a=>a==="walnut"?"nuts":a),status:"on"});
+  }));
+}
+// Menu from the knowledge-base sheet (via the backend). Allergen tags show only what is confirmed ("yes").
+function loadRemote(m){
+  ITEMS.length = 0;
+  CATS = m.cats.map(c=>({id:c.id, zh:c.zh, en:c.en, noteKey:NOTE_KEYS[c.id]}));
+  m.items.forEach(d=>ITEMS.push({id:d.id, cat:d.cat, zh:d.zh, en:d.en, tr:d.tr||{}, sp:!!d.sp, ns:!!d.ns, sizes:d.sizes, opt:d.opt||[],
+    tag:d.sig?"signature":null, al:Object.keys(d.al||{}).filter(k=>d.al[k]==="yes"), status:d.status||"on", dz:d.dz, de:d.de, kcal:d.kcal}));
+}
+loadBuiltin();
 const byId = id => ITEMS.find(d=>d.id===id);
 const money = n => "$"+n.toFixed(2);
 const L = () => T[lang];
@@ -525,7 +635,7 @@ const nm2 = d => lang==="zh"? d.en : lang==="en"? d.zh : (d.tr[lang]? d.en+" · 
 const sl = s => lang==="zh"? s.zh : s.en;
 const catName = c => lang==="zh"? c.zh : ((L().cat||{})[c.id] || c.en);
 const catSub = c => lang==="zh"? c.en : c.zh;
-const alList = d => d.al.map(a=>L().al[a]).join(L().sep);
+const alList = d => d.al.map(a=>L().al[a]||T.en.al[a]||a).join(L().sep);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -533,7 +643,7 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function renderMenu(filter=""){
   const f = filter.trim().toLowerCase();
   let html = `<div class="peek"></div><div class="legend">${L().legend}</div>`, any=false, tabs="";
-  MENU.forEach(c=>{
+  CATS.forEach(c=>{
     const list = ITEMS.filter(d=>d.cat===c.id && (!f || d.zh.includes(f) || d.en.toLowerCase().includes(f) || Object.values(d.tr).some(t=>t.toLowerCase().includes(f))));
     if(!list.length) return;
     any = true;
@@ -541,11 +651,11 @@ function renderMenu(filter=""){
     const note = c.noteKey && L()[c.noteKey];
     html += `<section class="cat" id="c-${c.id}"><h2>${esc(catName(c))}<small>${esc(catSub(c))}</small></h2>`+
       (note?`<div class="note">${esc(note)}</div>`:"")+`<div class="list">`+
-      list.map(d=>`<div class="dish" data-add="${d.id}">
+      list.map(d=>`<div class="dish${d.status==="soldout"?" out":""}" data-add="${d.id}">
         <div class="dbody">
           <div class="dname">${esc(nm(d))}${d.sp?'<span class="chili">🌶</span>':""}</div>
           <div class="dsub">${esc(nm2(d))}</div>
-          ${(d.tag?`<span class="tag">${L().tg[d.tag]}</span>`:"")+(d.al.length?`<span class="tag">${L().contains}${alList(d)}</span>`:"")}
+          ${(d.status==="soldout"?`<span class="tag out">${L().soldOut}</span>`:"")+(d.tag?`<span class="tag">${L().tg[d.tag]}</span>`:"")+(d.al.length?`<span class="tag">${L().contains}${alList(d)}</span>`:"")}
           <div class="prices">${d.sizes.length===1&&!d.sizes[0].zh?`<b>${money(d.sizes[0].price)}</b>`:d.sizes.map(s=>`<span>${sl(s)} <b>${money(s.price)}</b></span>`).join("")}</div>
         </div>
         <button class="add" aria-label="add">+</button></div>`).join("")+`</div></section>`;
@@ -603,12 +713,15 @@ function applyLang(){
   $("#askIn").placeholder = L().askPh;
   $("#quick").innerHTML = L().quick.map(q=>`<button type="button">${q}</button>`).join("");
   renderMenu(); renderCartBar();
+  if(typeof drawAiChrome==="function") drawAiChrome();
 }
 
 /* ===================== ADD SHEET ===================== */
 let pick;
 function openAdd(id){
   const d = byId(id);
+  if(!d) return;
+  if(d.status==="soldout") return toast(L().soldOut);
   pick = {d, size:0, spice: d.sp?1:0, opts:{}, qty:1};
   d.opt.forEach(k=>pick.opts[k]=0);
   drawAdd(); show("#addSheet");
@@ -620,6 +733,9 @@ function drawAdd(){
   if(d.sizes.length>1 || d.sizes[0].zh) h += `<div class="grp"><label class="t">${l.size}</label>${chip(d.sizes.map(s=>`${sl(s)} · ${money(s.price)}`),pick.size,"size")}</div>`;
   if(!d.ns) h += `<div class="grp"><label class="t">${l.spice}</label>${chip(d.sp?l.sp:l.nsp,pick.spice,"spice")}</div>`;
   d.opt.forEach(k=>{ h += `<div class="grp"><label class="t">${l.og[k]}</label>${chip(l.ov[k],pick.opts[k],"o:"+k)}</div>`; });
+  const desc = lang==="zh" ? d.dz : d.de;
+  if(desc) h += `<p class="desc">${esc(desc)}</p>`;
+  if(d.kcal) h += `<p class="kcal">${esc(l.kcal.replace("{n}", d.kcal))}</p>`;
   if(d.al.length) h += `<p class="demo">${l.alNote}${alList(d)}</p>`;
   h += `<div class="grp"><label class="t">${l.qty}</label><div class="qty"><button data-q="-1">−</button><b>${pick.qty}</b><button data-q="1">+</button></div></div>`;
   h += `<button class="primary" data-confirm>${l.add} · ${money(d.sizes[pick.size].price*pick.qty)}</button>`;
@@ -769,16 +885,271 @@ function say(who,text,rec,foot){
   }
   $("#msgs").appendChild(div); $("#msgs").scrollTop=1e9;
 }
-function ask(q){
+function ask(q){   // demo mode (no backend): rule-based answers
   if(!q.trim()) return;
   say("u",q); const r=reply(q); setTimeout(()=>say("a",r.text,r.rec,r.foot),250);
 }
-$("#askForm").addEventListener("submit",e=>{ e.preventDefault(); ask($("#askIn").value); $("#askIn").value=""; });
-$("#quick").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) ask(b.textContent); });
+/* ===================== AI HELPER (live: hold-to-talk + Claude via /api) =====================
+   The AI never puts a dish on screen or in the cart by itself: the server sends ids and indexes,
+   and names, prices and options are always drawn here from the same menu data the page shows. */
+let LIVE = false;                  // true once /api/health says the AI is connected
+let chatHist = [];                  // [{role:"user"|"assistant", text}] — last turns, sent back for context
+let sid = ""; try{ sid = sessionStorage.getItem("pne.sid") || ""; }catch(e){}
+if(!sid){ sid = Math.random().toString(36).slice(2,10); try{ sessionStorage.setItem("pne.sid",sid); }catch(e){} }
+let speakOn = false; try{ speakOn = localStorage.getItem("pne.tts")==="1"; }catch(e){}
+let typing = false;                // text input instead of the talk button
+
+async function api(path, opt={}, ms=20000){
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ms);
+  try{
+    const r = await fetch("/api/"+path, {...opt, signal:ctl.signal});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw Object.assign(new Error(j.error||("http "+r.status)), {status:r.status});
+    return j;
+  } finally { clearTimeout(t); }
+}
+
+async function boot(){
+  try{
+    const h = await api("health", {}, 4000);
+    if(!h.ok) return;
+    try{
+      const m = await api("menu", {}, 6000);
+      if(m && m.items && m.items.length){
+        loadRemote(m);
+        cart = cart.filter(c=>byId(c.id));
+        applyLang();
+      }
+    }catch(e){ /* keep the built-in menu */ }
+    LIVE = !!h.ai;
+    drawAiChrome();
+  }catch(e){ /* static preview: demo mode */ }
+}
+
+function drawAiChrome(){
+  const l = L();
+  $("#aiSub").textContent = LIVE ? l.liveSub : l.demoSub;
+  $("#talk").hidden = !LIVE || typing;
+  $("#askForm").hidden = LIVE && !typing;
+  $("#modeBtn").hidden = !LIVE;
+  $("#modeBtn").textContent = typing ? "🎤 "+l.voiceMode : "⌨ "+l.typeMode;
+  $("#ttsBtn").classList.toggle("on", speakOn);
+  $("#ttsBtn").title = l.read;
+  $("#talk").textContent = l.hold;
+}
+
+/* ---------- messages ---------- */
+function bubble(who, text){
+  const div = document.createElement("div"); div.className = "m "+who;
+  if(text) div.textContent = text;
+  $("#msgs").appendChild(div); $("#msgs").scrollTop = 1e9;
+  return div;
+}
+function cardsBox(cards){
+  const box = document.createElement("div"); box.className = "cards";
+  const ok = cards.map(c=>({...c, d:byId(c.id)})).filter(c=>c.d && c.d.sizes[c.size]);
+  let total = 0;
+  box.innerHTML = ok.map((c,i)=>{
+    const s = c.d.sizes[c.size], q = c.qty||1, p = s.price*q; total += p;
+    const out = c.d.status==="soldout";
+    return `<div class="card${out?" out":""}">
+      <div class="ci"><b>${esc(nm(c.d))}${c.d.sp?" 🌶":""}</b>
+        <small>${[sl(s), q>1?"×"+q:"", c.note?esc(c.note):""].filter(Boolean).join(" · ")}</small></div>
+      <div class="cp">${money(p)}</div>
+      <button data-card="${i}" ${out?"disabled":""} aria-label="${L().add1}">${out?L().soldOut:"+"}</button></div>`;
+  }).join("") + (ok.length>1 ? `<div class="ctot"><span>≈ ${money(total)}</span><button data-cardall>${L().addAll}</button></div>` : "");
+  box.__cards = ok;
+  return ok.length ? box : null;
+}
+function addCard(c){
+  const o = {}; c.d.opt.forEach(k=>o[k]=0);
+  addToCart(c.d.id, c.size, c.d.ns?0:(c.d.sp?1:0), o, c.qty||1);
+}
+
+/* ---------- cart changes the AI asked for, with undo ---------- */
+let undoSnap = null, undoTimer;
+function applyCartOps(ops){
+  if(!ops || !ops.length) return;
+  const before = JSON.parse(JSON.stringify(cart));
+  let added = 0;
+  ops.forEach(op=>{
+    if(op.op==="add" && byId(op.id)){ addToCart(op.id, op.size||0, op.spice||0, op.opts||{}, op.qty||1); added += op.qty||1; }
+    if(op.op==="set" && cart[op.line]){ if(op.qty>0) cart[op.line].qty = op.qty; else cart.splice(op.line,1); }
+  });
+  renderCartBar();
+  showUndo(before, added ? L().addedN.replace("{n}", added) : L().cartChanged);
+}
+function showUndo(snap, msg){
+  undoSnap = snap;
+  $("#undoMsg").textContent = msg; $("#undoBtn").textContent = L().undo;
+  $("#undo").classList.add("show");
+  clearTimeout(undoTimer); undoTimer = setTimeout(()=>$("#undo").classList.remove("show"), 5000);
+}
+$("#undoBtn").onclick = ()=>{
+  if(undoSnap){ cart = undoSnap; undoSnap = null; renderCartBar(); toast(L().undone); }
+  $("#undo").classList.remove("show");
+};
+
+/* ---------- read the answer aloud (optional) ---------- */
+const VOICE_LANG = {zh:"zh-CN", en:"en-NZ", ko:"ko-KR", hi:"hi-IN", mi:"en-NZ", sm:"en-NZ"};
+function speak(text){
+  if(!speakOn || !text || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[一-鿿]/.test(text) ? "zh-CN" : /[가-힯]/.test(text) ? "ko-KR" : /[ऀ-ॿ]/.test(text) ? "hi-IN" : (VOICE_LANG[lang]||"en-NZ");
+  speechSynthesis.speak(u);
+}
+$("#ttsBtn").onclick = ()=>{
+  speakOn = !speakOn; try{ localStorage.setItem("pne.tts", speakOn?"1":"0"); }catch(e){}
+  if(!speakOn && window.speechSynthesis) speechSynthesis.cancel();
+  drawAiChrome();
+};
+
+/* ---------- one turn: text → /api/chat → reply + cards + cart ---------- */
+let busy = false;
+async function sendText(q, spokenLang){
+  q = (q||"").trim(); if(!q || busy) return;
+  if(!LIVE){ ask(q); return; }
+  busy = true;
+  bubble("u", q);
+  const wait = bubble("a", L().thinking); wait.classList.add("wait");
+  try{
+    const r = await api("chat", {method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({sid, text:q, lang: spokenLang || lang, chatHist: chatHist.slice(-12),
+        cart: cart.map(c=>({id:c.id, size:c.size, qty:c.qty}))})}, 30000);
+    wait.classList.remove("wait");
+    wait.textContent = r.reply || "";
+    const box = r.cards && r.cards.length ? cardsBox(r.cards) : null;
+    if(box){ wait.appendChild(box); wait.classList.add("wide"); }
+    if(r.askStaff){ const s=document.createElement("div"); s.className="staff"; s.textContent="🙋 "+L().staff; wait.appendChild(s); }
+    if(!wait.textContent && !box) wait.remove();
+    applyCartOps(r.cartOps);
+    const shown = box ? "\n[cards: "+box.__cards.map(c=>c.d.id+"/"+c.size+"x"+(c.qty||1)).join(", ")+"]" : "";
+    chatHist.push({role:"user", text:q}, {role:"assistant", text:(r.reply||"")+shown});
+    if(chatHist.length>24) chatHist = chatHist.slice(-24);
+    speak(r.reply);
+  }catch(e){
+    wait.classList.remove("wait");
+    wait.textContent = (e.status===503||e.status===429) ? L().busy : (e.message==="conversation_too_long" ? L().busy : L().net);
+    if(e.message==="conversation_too_long") chatHist = [];
+  }finally{
+    busy = false; $("#msgs").scrollTop = 1e9;
+  }
+}
+
+/* ---------- hold to talk (like WeChat): press, speak, release; slide up to cancel ---------- */
+const MAX_MS = 15000, MIN_MS = 500;
+let rec = null;   // {ctx, src, proc, stream, chunks, t0, cancel, timer, stopped}
+async function startRec(){
+  if(rec || busy) return;
+  const r = rec = {chunks:[], t0:Date.now(), cancel:false, stopped:false};
+  $("#talk").classList.add("down"); $("#talk").textContent = L().release;
+  $("#recHint").textContent = L().cancelUp; $("#recHint").classList.add("show");
+  try{
+    r.stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true}});
+  }catch(e){
+    endRecUI(); rec = null;
+    typing = true; drawAiChrome(); toast(L().micDenied);
+    return;
+  }
+  if(r.stopped){ r.stream.getTracks().forEach(t=>t.stop()); return; }   // released before the mic opened
+  const AC = window.AudioContext || window.webkitAudioContext;
+  r.ctx = new AC(); if(r.ctx.state==="suspended") await r.ctx.resume();
+  r.src = r.ctx.createMediaStreamSource(r.stream);
+  r.proc = r.ctx.createScriptProcessor(4096, 1, 1);
+  r.proc.onaudioprocess = e=>{ if(!r.stopped) r.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  r.src.connect(r.proc); r.proc.connect(r.ctx.destination);
+  r.t0 = Date.now();
+  r.timer = setTimeout(()=>stopRec(false), MAX_MS);
+}
+function endRecUI(){
+  $("#talk").classList.remove("down","cancel"); $("#talk").textContent = L().hold;
+  $("#recHint").classList.remove("show","cancel");
+}
+async function stopRec(cancel){
+  const r = rec; if(!r || r.stopped) return;
+  r.stopped = true; rec = null; clearTimeout(r.timer); endRecUI();
+  const ms = Date.now() - r.t0;
+  try{ r.src && r.src.disconnect(); r.proc && r.proc.disconnect(); }catch(e){}
+  if(r.stream) r.stream.getTracks().forEach(t=>t.stop());
+  const rate = r.ctx ? r.ctx.sampleRate : 48000;
+  if(r.ctx) r.ctx.close().catch(()=>{});
+  if(cancel || r.cancel) return;
+  if(ms < MIN_MS || !r.chunks.length){ toast(L().tooShort); return; }
+  const wav = encodeWav(r.chunks, rate, 16000);
+  const wait = bubble("u", "🎤 "+L().hearing); wait.classList.add("wait");
+  try{
+    const s = await api("stt", {method:"POST", headers:{"content-type":"audio/wav"}, body:wav}, 20000);
+    wait.remove();
+    const text = (s.text||"").trim();
+    if(!text){ bubble("a", L().notHeard); return; }
+    sendText(text, s.lang);
+  }catch(e){
+    wait.remove();
+    bubble("a", (e.status===503||e.status===429) ? L().busy : L().notHeard);
+  }
+}
+// Float32 chunks at the mic's rate → 16 kHz mono 16-bit WAV (small upload, what Whisper wants)
+function encodeWav(chunks, inRate, outRate){
+  let n = 0; chunks.forEach(c=>n+=c.length);
+  const all = new Float32Array(n); let o = 0; chunks.forEach(c=>{ all.set(c,o); o+=c.length; });
+  const ratio = inRate/outRate, len = Math.floor(n/ratio), pcm = new Int16Array(len);
+  for(let i=0;i<len;i++){
+    const a = Math.floor(i*ratio), b = Math.min(n, Math.floor((i+1)*ratio)); let s = 0;
+    for(let j=a;j<b;j++) s += all[j];
+    const v = Math.max(-1, Math.min(1, s/Math.max(1,b-a)));
+    pcm[i] = v<0 ? v*0x8000 : v*0x7fff;
+  }
+  const buf = new ArrayBuffer(44+pcm.length*2), dv = new DataView(buf);
+  const str = (p,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(p+i, s.charCodeAt(i)); };
+  str(0,"RIFF"); dv.setUint32(4, 36+pcm.length*2, true); str(8,"WAVE"); str(12,"fmt ");
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,outRate,true); dv.setUint32(28,outRate*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  str(36,"data"); dv.setUint32(40, pcm.length*2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], {type:"audio/wav"});
+}
+{
+  const btn = $("#talk"); let y0 = 0;
+  btn.addEventListener("pointerdown", e=>{
+    e.preventDefault(); y0 = e.clientY;
+    try{ btn.setPointerCapture(e.pointerId); }catch(err){}
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ typing = true; drawAiChrome(); toast(L().micDenied); return; }
+    startRec();
+  });
+  btn.addEventListener("pointermove", e=>{
+    if(!rec) return;
+    const c = y0 - e.clientY > 60;
+    if(c !== rec.cancel){
+      rec.cancel = c;
+      btn.classList.toggle("cancel", c);
+      $("#recHint").classList.toggle("cancel", c);
+      $("#recHint").textContent = c ? L().cancelNow : L().cancelUp;
+    }
+  });
+  btn.addEventListener("pointerup", ()=>stopRec(false));
+  btn.addEventListener("pointercancel", ()=>stopRec(true));
+  btn.addEventListener("contextmenu", e=>e.preventDefault());
+}
+$("#modeBtn").onclick = ()=>{ typing = !typing; drawAiChrome(); if(typing) setTimeout(()=>$("#askIn").focus(),50); };
+
+/* ---------- shared handlers (live and demo) ---------- */
+$("#askForm").addEventListener("submit",e=>{ e.preventDefault(); const q=$("#askIn").value; $("#askIn").value=""; LIVE ? sendText(q) : ask(q); });
+$("#quick").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) LIVE ? sendText(b.textContent) : ask(b.textContent); });
 $("#msgs").addEventListener("click",e=>{
-  const b=e.target.closest("[data-addall]"); if(!b) return;
-  const box=b.closest(".m"); const rec = box.__rec || lastRec;
-  rec.forEach(x=>{ const d=x.d; const o={}; d.opt.forEach(k=>o[k]=0); addToCart(d.id,x.size,d.sp?1:0,o,x.qty||1); });
+  const one = e.target.closest("[data-card]");
+  if(one){ const c = one.closest(".cards").__cards[+one.dataset.card]; addCard(c); one.disabled=true; one.textContent="✓"; toast(L().added); return; }
+  const all = e.target.closest("[data-cardall]");
+  if(all){
+    const box = all.closest(".cards"), before = JSON.parse(JSON.stringify(cart)); let n = 0;
+    box.__cards.forEach((c,i)=>{ const b = box.querySelector(`[data-card="${i}"]`); if(b && !b.disabled && c.d.status!=="soldout"){ addCard(c); n += c.qty||1; b.disabled=true; b.textContent="✓"; } });
+    all.disabled = true; all.textContent = "✓";
+    if(n) showUndo(before, L().addedN.replace("{n}", n));
+    return;
+  }
+  const b=e.target.closest("[data-addall]"); if(!b) return;    // demo-mode list
+  const box=b.closest(".m"); const recList = box.__rec || lastRec;
+  recList.forEach(x=>{ const d=x.d; const o={}; d.opt.forEach(k=>o[k]=0); addToCart(d.id,x.size,d.sp?1:0,o,x.qty||1); });
   b.disabled=true; b.textContent="✓"; toast(L().added);
 });
 
@@ -794,7 +1165,11 @@ document.addEventListener("click",e=>{
   if(lb){ lang=lb.dataset.l; try{localStorage.setItem("pne.lang",lang);}catch(err){} applyLang(); }
 });
 $("#cbGo").onclick=()=>{ drawCart(); show("#cartSheet"); };
-$("#fab").onclick=()=>{ if(!$("#msgs").children.length) say("a",L().aiHello); show("#aiSheet"); setTimeout(()=>$("#askIn").focus(),250); };
+$("#fab").onclick=()=>{
+  if(!$("#msgs").children.length) say("a", LIVE ? L().liveHello : L().aiHello);
+  drawAiChrome(); show("#aiSheet");
+  if(!LIVE || typing) setTimeout(()=>$("#askIn").focus(),250);
+};
 let tt; function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),1400); }
 /* Backdrop motion: the picture starts just under the red header, rides up with it,
    then drifts slowly so more pandas come into view as the menu scrolls. */
@@ -814,6 +1189,7 @@ let tt; function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.
   img.addEventListener("load",req); req();
 }
 applyLang();
+boot();
 </script>
 </body>
 </html>

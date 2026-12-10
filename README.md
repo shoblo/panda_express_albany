@@ -1,16 +1,32 @@
-# 四川小吃 Panda Noodle Express — online menu
+# 四川小吃 Panda Noodle Express — online menu + AI ordering helper
 
-Mobile-first menu and pickup-ordering page for Panda Noodle Express (North Shore, Auckland).
+Mobile-first menu and pickup-ordering site for Panda Noodle Express (North Shore, Auckland), with a hold-to-talk AI helper that recommends dishes and puts them in the cart.
 
-- `index.html` — the whole site: menu data, six interface languages (中文, English, 한국어, हिन्दी, Māori, Samoa), cart, pickup checkout and a demo AI order helper.
-- `bg.jpg` — bamboo-and-panda background behind the menu.
+| Path | What it is |
+|---|---|
+| `site/index.html` | The whole web page: menu, six interface languages (中文, English, 한국어, हिन्दी, Māori, Samoa), cart, pickup checkout, AI helper |
+| `site/bg.jpg` | Bamboo-and-panda background |
+| `functions/api/[[path]].js` | Cloudflare Pages Function: `/api/health`, `/api/menu`, `/api/stt`, `/api/chat`, `/api/refresh`, `/api/logs` |
+| `lib/` | Backend code: reads the menu Google Sheet, checks it, builds the AI prompt, runs Claude with tools and validates every tool call |
+| `tests/` | `menu.test.mjs`, `api.test.mjs` (Node only), `ui.test.mjs` (browser), `dev-server.mjs` (local preview without any keys) |
+| `DEPLOY.md` | Step-by-step setup on Cloudflare Pages (中文) |
 
-It is a static page: open `index.html` in a browser, or host the folder on any static host (GitHub Pages, Cloudflare Pages, Netlify).
+## How it works
+
+- **Menu data** comes from the owner's Google Sheet (菜单知识库). The backend reads it every 10 minutes, checks it and keeps the last good version in Cloudflare KV. A typo in one row hides that dish or uses a safe default and is reported on `/api/refresh`; a sheet-wide problem (renamed column, most rows deleted) keeps the previous menu. If the backend can't be reached, the page falls back to the menu built into `index.html`.
+- **Voice**: the customer holds the button and speaks (like WeChat); slide up to cancel; 15 s max. The page records 16 kHz mono WAV and sends it to `/api/stt` (Cloudflare Workers AI, Whisper). Recordings are not stored.
+- **AI**: `/api/chat` sends the menu (prompt-cached), the cart and the question to Claude Haiku 5.5. Claude can only act through tools (`show_dishes`, `add_to_cart`, `update_cart`, `get_dish_details`, `ask_staff`), and the server checks every id, size, option and stock status. Dish names and prices on the cards always come from the menu data, never from the AI's text. Allergens are only stated as absent when the sheet says 不含; otherwise the customer is told to ask staff.
+- **Logs**: each turn (question, answer, cards, token use; no names or phone numbers) is kept in KV for `LOG_DAYS` days (default 7). Read them at `/api/logs?token=ADMIN_TOKEN&day=YYYY-MM-DD`.
+
+## Run locally
+
+```
+node tests/menu.test.mjs
+node tests/api.test.mjs
+node tests/dev-server.mjs          # http://localhost:8788 with a scripted stand-in for Claude
+node tests/ui.test.mjs             # needs Playwright + Chrome, dev server running
+```
 
 ## Status
 
-Demo version. Orders are not sent to the restaurant yet, and the AI helper uses local rules (English and Chinese only). Shop hours, address, phone and dish photos are still to come. The Māori and Samoan translations need review by native speakers.
-
-## Editing the menu
-
-Dishes live in the `MENU` array near the top of the script in `index.html`. Each dish is `[Chinese name, English name, chilli-marked (1/0), price or {S, M, L} prices, options]`. Translated dish names for 한국어 / हिन्दी / Māori / Samoa are in `DN`, in the same order as `MENU`.
+Pickup orders are still a demo (not sent to the kitchen). Planned next: real orders (database + kitchen page), Stripe payments, Uber Direct delivery. The Māori and Samoan translations need review by native speakers.
