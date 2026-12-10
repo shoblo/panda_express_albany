@@ -68,8 +68,17 @@ assert.equal(sent[0].messages[0].role, 'user');
 const wav = new Uint8Array(32044); [s, m] = await call('/api/stt', { method: 'POST', body: wav, headers: { origin: 'https://panda.pages.dev', 'content-type': 'audio/wav' } }); console.log('stt', s, m);
 await Promise.all(waits);
 [s, m] = await call('/api/logs?token=t'); console.log('logs', s, m.count, m.rows[0]?.usage);
+// one round trip: text + a clean show_dishes means no second call
+sent = [];
+script = [resp([{ type: 'text', text: '给四位推荐这几道。' }, tool('show_dishes', { items: [{ id: 'meat-12', size: 0, qty: 1 }, { id: 'extra-0', size: 0, qty: 4 }], budget: 150 })])];
+[s, m] = await call('/api/chat', { method: 'POST', body: JSON.stringify({ sid: 'q', text: '四个人预算150', lang: 'zh', history: [], cart: [] }) });
+assert.equal(sent.length, 1); assert.equal(m.cards.length, 2); assert.equal(m.reply, '给四位推荐这几道。');
+assert.equal(sent[0].thinking.type, 'disabled'); assert.equal(sent[0].output_config.effort, 'low');
+console.log('single round trip ok');
+
 // broken sheet keeps old menu
 const good = store.get('menu:current');
 globalThis.fetch = async (url) => String(url).includes('docs.google') ? new Response('"编号","状态"\n"x","在售"\n') : null;
 _resetMemo(); [s, m] = await call('/api/refresh?token=t'); console.log('bad refresh', s, m.errors.slice(0, 2)); assert.equal(store.get('menu:current'), good);
+
 console.log('ALL PASSED');
