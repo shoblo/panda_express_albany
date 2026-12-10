@@ -6,10 +6,11 @@ Mobile-first menu and pickup-ordering site for Panda Noodle Express (North Shore
 |---|---|
 | `site/index.html` | The whole web page: menu, six interface languages (中文, English, 한국어, हिन्दी, Māori, Samoa), cart, pickup checkout, AI helper |
 | `site/bg.jpg` | Bamboo-and-panda background |
-| `functions/api/[[path]].js` | Cloudflare Pages Function: `/api/health`, `/api/menu`, `/api/stt`, `/api/chat`, `/api/refresh`, `/api/logs` |
+| `worker.js`, `wrangler.jsonc` | Cloudflare Worker entry and config (static site from `site/`, `/api/*` to the API; KV, Workers AI and plain variables) |
+| `functions/api/[[path]].js` | API router: `/api/health`, `/api/menu`, `/api/stt`, `/api/chat`, `/api/refresh`, `/api/logs` |
 | `lib/` | Backend code: reads the menu Google Sheet, checks it, builds the AI prompt, runs Claude with tools and validates every tool call |
 | `tests/` | `menu.test.mjs`, `api.test.mjs` (Node only), `ui.test.mjs` (browser), `dev-server.mjs` (local preview without any keys) |
-| `DEPLOY.md` | Step-by-step setup on Cloudflare Pages (中文) |
+| `DEPLOY.md` | Step-by-step setup on Cloudflare (中文) |
 
 ## How it works
 

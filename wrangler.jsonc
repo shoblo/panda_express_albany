@@ -1,0 +1,24 @@
+// Deployed by Cloudflare Workers Builds on every push to main.
+// Secrets are NOT here: set ANTHROPIC_API_KEY and ADMIN_TOKEN as "Secret" in the dashboard
+// (Worker → Settings → Variables and Secrets). Deploys keep them.
+{
+  "name": "panda-express-albany",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "KV", "id": "66e9674ecf834b1c94ab0b4e434c8c61" }
+  ],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "SHEET_ID": "1BkPaTDIJx6c6xhyb5tTiQZhqYcZz9UfYXGivXBat8p0",
+    "SHEET_GIDS": "dishes=544079956,allergens=1867648213,store=13062177,translations=659104",
+    "LOG_DAYS": "7"
+  },
+  "observability": { "enabled": true }
+}
