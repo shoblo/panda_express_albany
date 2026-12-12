@@ -1,6 +1,7 @@
 // Cloudflare Worker entry: /api/* goes to the API, everything else is the static site in site/.
 // Bindings and variables are in wrangler.jsonc; secrets (ANTHROPIC_API_KEY, ADMIN_TOKEN) are set in the dashboard.
 import { onRequest } from './functions/api/[[path]].js';
+export { OrderDesk } from './orderDesk.js';
 
 export default {
   async fetch(request, env, ctx) {

@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { OrderBook } from '../lib/orders.js';
+import { memorySql } from './sqlite.mjs';
 import assert from 'node:assert/strict';
 import { onRequest } from '../functions/api/[[path]].js';
 import { _resetMemo } from '../lib/menuStore.js';
@@ -17,7 +19,8 @@ globalThis.fetch = async (url, init) => {
   if (url.includes('api.anthropic.com')) { sent.push(JSON.parse(init.body)); return Response.json(script.shift()); }
   throw new Error('unexpected fetch ' + url);
 };
-const env = { KV, SHEET_ID: 'x', ANTHROPIC_API_KEY: 'k', ADMIN_TOKEN: 't', AI: { run: async () => ({ text: '两个人，预算八十，不吃辣', transcription_info: { language: 'zh' } }) } };
+const book = new OrderBook(memorySql());
+const env = { KV, SHEET_ID: 'x', ANTHROPIC_API_KEY: 'k', ADMIN_TOKEN: 't', STAFF_TOKEN: 'pin', ORDERS: { idFromName: () => 'main', get: () => book }, AI: { run: async () => ({ text: '两个人，预算八十，不吃辣', transcription_info: { language: 'zh' } }) } };
 const waits = [];
 const call = async (path, init = {}) => {
   const req = new Request('https://panda.pages.dev' + path, { headers: { origin: 'https://panda.pages.dev', 'content-type': 'application/json' }, ...init });
@@ -75,6 +78,36 @@ script = [resp([{ type: 'text', text: '给四位推荐这几道。' }, tool('sho
 assert.equal(sent.length, 1); assert.equal(m.cards.length, 2); assert.equal(m.reply, '给四位推荐这几道。');
 assert.equal(sent[0].thinking.type, 'disabled'); assert.equal(sent[0].output_config.effort, 'low');
 console.log('single round trip ok');
+
+
+// ---- pickup orders ----
+const orderBody = { name: 'Li', phone: '021 555 0101', pickup: 'asap', note: '', lang: 'zh', lines: [{ id: 'meat-12', size: 0, qty: 1, spice: 1, opts: {} }] };
+[s, m] = await call('/api/order', { method: 'POST', body: JSON.stringify(orderBody) });
+assert.equal(s, 200); assert.equal(m.num, 1); assert.ok(m.key);
+const firstOrder = m;
+[s, m] = await call('/api/order', { method: 'POST', body: JSON.stringify(orderBody) });
+assert.equal(m.num, 2);
+[s, m] = await call('/api/order', { method: 'POST', body: JSON.stringify({ ...orderBody, phone: 'x' }) });
+assert.equal(s, 400); assert.deepEqual(m.details, ['phone']);
+[s, m] = await call('/api/order', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: JSON.stringify(orderBody) });
+assert.equal(s, 403);
+[s, m] = await call('/api/staff/orders');
+assert.equal(s, 403);
+const staff = { headers: { 'x-staff-token': 'pin', origin: 'https://panda.pages.dev', 'content-type': 'application/json' } };
+[s, m] = await call('/api/staff/orders', staff);
+assert.equal(s, 200); assert.equal(m.orders.length, 2); assert.equal(m.orders[0].lines[0].spice, '中辣'); assert.equal(m.stats.orders, 2);
+const since = m.rev;
+[s, m] = await call('/api/staff/status', { ...staff, method: 'POST', body: JSON.stringify({ id: firstOrder.id, status: 'accepted' }) });
+assert.equal(s, 200);
+[s, m] = await call('/api/staff/orders?since=' + since, staff);
+assert.deepEqual(m.orders.map(o => o.num + o.status), ['1accepted']);
+[s, m] = await call(`/api/order/status?id=${firstOrder.id}&key=${firstOrder.key}`);
+assert.equal(m.status, 'accepted');
+[s, m] = await call(`/api/order/status?id=${firstOrder.id}&key=nope`);
+assert.equal(s, 404);
+[s, m] = await call('/api/staff/orders', { headers: { 'x-staff-token': 't' } });   // owner token works too
+assert.equal(s, 200);
+console.log('orders api ok');
 
 // broken sheet keeps old menu
 const good = store.get('menu:current');

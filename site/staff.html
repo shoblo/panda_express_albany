@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b3261e">
+<title>前台订单 · 四川小吃</title>
+<style>
+:root{--red:#b3261e;--ink:#1d1d1f;--muted:#6b6b70;--line:#e6e2dc;--bg:#f6f3ee;--card:#fff;--green:#1f7a45;--amber:#c77700;--blue:#1d5fbf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 14px calc(10px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+header h1{font-size:18px;font-weight:700;white-space:nowrap}
+.day{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 4px}
+.day button{width:30px;height:30px;border-radius:50%;font-size:18px}
+.day span{font-weight:600;min-width:118px;text-align:center}
+.stats{font-size:15px;opacity:.95}
+.stats b{font-size:18px}
+.hright{margin-left:auto;display:flex;gap:8px;align-items:center}
+.live{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.9}
+.live i{width:9px;height:9px;border-radius:50%;background:#7CFC9A;box-shadow:0 0 0 3px rgba(124,252,154,.25)}
+.live.off i{background:#ffb4a8;box-shadow:0 0 0 3px rgba(255,180,168,.3)}
+.hbtn{background:rgba(255,255,255,.16);border-radius:10px;padding:7px 10px;font-size:14px}
+.hbtn.muted{opacity:.6;text-decoration:line-through}
+nav{display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto}
+nav button{padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;white-space:nowrap}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+nav button em{font-style:normal;background:var(--red);color:#fff;border-radius:999px;padding:0 7px;margin-left:5px;font-size:13px}
+main{padding:12px 14px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:17px}
+.card{background:var(--card);border-radius:14px;border:2px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card.new{border-color:var(--red);animation:pulse 1.2s infinite}
+.card.accepted{border-color:var(--amber)}
+.card.ready{border-color:var(--green)}
+.card.done,.card.cancelled{opacity:.62}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(179,38,30,.18)}}
+.top{display:flex;align-items:baseline;gap:10px}
+.num{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.badge{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;color:#fff;background:var(--muted)}
+.badge.new{background:var(--red)}.badge.accepted{background:var(--amber)}.badge.ready{background:var(--green)}.badge.cancelled{background:#999}
+.when{margin-left:auto;text-align:right;font-size:13px;color:var(--muted);line-height:1.35}
+.when b{display:block;color:var(--ink);font-size:16px}
+.who{display:flex;gap:10px;align-items:center;font-size:16px;flex-wrap:wrap}
+.who a{color:var(--blue);text-decoration:none;font-weight:600}
+.items{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:6px 0;display:flex;flex-direction:column;gap:6px}
+.it{display:grid;grid-template-columns:38px 1fr auto;gap:6px;align-items:baseline}
+.it .q{font-weight:800;font-size:18px}
+.it .n b{font-size:17px}
+.it .n small{display:block;color:var(--muted);font-size:13px}
+.it .n .x{color:var(--red);font-weight:600;font-size:14px}
+.it .p{font-size:14px;color:var(--muted)}
+.note{background:#fff6dc;border:1px solid #f0d58a;border-radius:8px;padding:6px 9px;font-size:15px}
+.sum{display:flex;justify-content:space-between;font-size:15px}
+.sum b{font-size:19px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1;min-height:46px;border-radius:11px;font-weight:700;font-size:16px;padding:0 12px;background:#f0ede8}
+.acts .go{background:var(--ink);color:#fff;flex:2}
+.acts .go.accept{background:var(--red)}
+.acts .go.ready{background:var(--amber)}
+.acts .go.done{background:var(--green)}
+.acts .warn{color:var(--red)}
+.acts .warn.sure{background:var(--red);color:#fff}
+.acts .sm{flex:0 0 auto;font-weight:500;font-size:14px}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(29,29,31,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px}
+.box h2{font-size:22px}
+.box p{color:var(--muted);font-size:15px;line-height:1.5}
+.box input{font:inherit;font-size:22px;text-align:center;letter-spacing:3px;padding:12px;border:2px solid var(--line);border-radius:12px}
+.box .big{background:var(--red);color:#fff;border-radius:14px;min-height:58px;font-size:19px;font-weight:700}
+.box .err{color:var(--red);font-size:14px;min-height:18px}
+.flash{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:22px;font-weight:800;padding:14px 26px;border-radius:16px;z-index:15;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
+.flash.show{display:block;animation:pop .3s}
+@keyframes pop{from{transform:translateX(-50%) scale(.8)}}
+#ticket{display:none}
+@media print{
+  body>*:not(#ticket){display:none!important}
+  #ticket{display:block;font-size:14px;width:72mm;color:#000}
+  #ticket h2{font-size:28px;text-align:center}
+  #ticket .row{display:flex;justify-content:space-between;gap:6px;margin:3px 0}
+  #ticket hr{border:0;border-top:1px dashed #000;margin:6px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐼 四川小吃 · 前台订单</h1>
+  <div class="day"><button id="prev" aria-label="前一天">‹</button><span id="dayLbl"></span><button id="next" aria-label="后一天">›</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="hright">
+    <span class="live" id="live"><i></i><span id="liveTxt">连接中…</span></span>
+    <button class="hbtn" id="soundBtn">🔔 提示音</button>
+    <button class="hbtn" id="testBtn">试听</button>
+    <button class="hbtn" id="outBtn">退出</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-f="active" class="on">进行中<em id="cActive" hidden></em></button>
+  <button data-f="done">已取餐</button>
+  <button data-f="cancelled">已取消</button>
+  <button data-f="all">全部</button>
+</nav>
+<main id="list"></main>
+<div class="flash" id="flash"></div>
+
+<div class="overlay" id="login" hidden>
+  <form class="box" id="loginForm">
+    <h2>前台登录</h2>
+    <p>输入店里的前台密码（STAFF_TOKEN）。这台设备会记住，下次不用再输。</p>
+    <input id="pin" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="big">登录</button>
+  </form>
+</div>
+<div class="overlay" id="start" hidden>
+  <div class="box">
+    <h2>开始接单</h2>
+    <p>点下面的按钮打开提示音。有新订单时会响铃、语音播报"有新订单"，没接单前每 15 秒提醒一次。<br>请保持这个页面开着，平板不要静音。</p>
+    <button class="big" id="startBtn">🔔 开始接单</button>
+  </div>
+</div>
+<div id="ticket"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const ST = {new:"新订单", accepted:"已接单 · 制作中", ready:"已做好 · 等取餐", done:"已取餐", cancelled:"已取消"};
+const POLL_MS = 4000, REMIND_MS = 15000;
+let token = ""; try{ token = localStorage.getItem("pne.staff") || ""; }catch(e){}
+let soundOn = true; try{ soundOn = localStorage.getItem("pne.staff.sound") !== "0"; }catch(e){}
+let today = "", day = "", rev = 0, filter = "active";
+const orders = new Map();          // id → order (for the day being viewed)
+const seen = new Set();            // order ids already announced
+let firstLoad = true, timer = null, failCount = 0, lastOk = 0, audioCtx = null, wake = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + Number(n).toFixed(2);
+
+async function api(path, opt = {}){
+  const r = await fetch("/api/" + path, {...opt, headers:{"x-staff-token": token, "content-type":"application/json", ...(opt.headers||{})}});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw Object.assign(new Error(j.error || ("http " + r.status)), {status: r.status});
+  return j;
+}
+
+/* ---------- sound, voice, vibration ---------- */
+function chime(){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    [[988,0],[784,.28],[988,.7],[784,.98]].forEach(([f,dt])=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0+dt); g.gain.exponentialRampToValueAtTime(0.6, t0+dt+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+dt+0.42);
+      o.connect(g).connect(audioCtx.destination); o.start(t0+dt); o.stop(t0+dt+0.45);
+    });
+  }catch(e){}
+}
+function say(text){
+  if(!soundOn || !window.speechSynthesis) return;
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "zh-CN"; u.rate = 1; setTimeout(()=>speechSynthesis.speak(u), 1300); }catch(e){}
+}
+function buzz(){ try{ navigator.vibrate && navigator.vibrate([300,120,300,120,300]); }catch(e){} }
+function alertNew(list){
+  const nums = list.map(o => o.num + "号").join("、");
+  chime(); buzz(); say(list.length > 1 ? `有 ${list.length} 个新订单，${nums}` : `有新订单，${nums}`);
+  const f = $("#flash"); f.textContent = "🔔 新订单 " + list.map(o=>"#"+o.num).join(" "); f.classList.add("show");
+  clearTimeout(f._t); f._t = setTimeout(()=>f.classList.remove("show"), 6000);
+}
+// Keep reminding while any order is still waiting to be accepted.
+setInterval(()=>{
+  if(day !== today) return;
+  const waiting = [...orders.values()].filter(o => o.status === "new");
+  if(waiting.length){ chime(); buzz(); say(`还有 ${waiting.length} 个新订单没接`); }
+  document.title = waiting.length ? `(${waiting.length}) 新订单 · 前台` : "前台订单 · 四川小吃";
+}, REMIND_MS);
+async function keepAwake(){
+  try{ if("wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); }catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible"){ keepAwake(); poll(); } });
+
+/* ---------- data ---------- */
+async function load(full){
+  const since = full ? 0 : rev;
+  const r = await api(`staff/orders?day=${day || ""}&since=${since}`);
+  if(!today || r.today !== today){             // first load, or midnight passed
+    const wasToday = !day || day === today;
+    today = r.today;
+    if(wasToday && day !== today){ day = today; return load(true); }
+  }
+  if(full){ orders.clear(); if(!day) day = r.day; }
+  const fresh = [];
+  r.orders.forEach(o => {
+    if(!orders.has(o.id) && o.status === "new" && !seen.has(o.id) && !firstLoad && day === today) fresh.push(o);
+    orders.set(o.id, o); seen.add(o.id);
+  });
+  rev = r.rev; firstLoad = false;
+  $("#stats").innerHTML = `今日 <b>${r.stats.orders}</b> 单 · 合计 <b>${money(r.stats.total)}</b>`.replace("今日", day === today ? "今日" : day.slice(5) + " 共");
+  if(fresh.length) alertNew(fresh);
+  render();
+}
+async function poll(){
+  clearTimeout(timer);
+  try{
+    await load(false);
+    failCount = 0; lastOk = Date.now(); setLive(true);
+  }catch(e){
+    if(e.status === 403){ return showLogin("密码不对或已更换，请重新输入"); }
+    failCount++; setLive(false);
+  }
+  timer = setTimeout(poll, failCount ? Math.min(30000, POLL_MS * (failCount + 1)) : POLL_MS);
+}
+function setLive(ok){
+  $("#live").classList.toggle("off", !ok);
+  $("#liveTxt").textContent = ok ? "实时" : "连接断开，正在重试…";
+}
+
+/* ---------- screen ---------- */
+function mins(ts){ return Math.max(0, Math.round((Date.now() - ts) / 60000)); }
+function render(){
+  $("#dayLbl").textContent = (day === today ? "今天 " : "") + day;
+  $("#next").disabled = day >= today;
+  const all = [...orders.values()];
+  const act = all.filter(o => ["new","accepted","ready"].includes(o.status));
+  const c = $("#cActive"); c.hidden = !act.length; c.textContent = act.length;
+  const show = filter === "active" ? act : filter === "all" ? all : all.filter(o => o.status === filter);
+  show.sort((a, b) => filter === "active" ? ((b.status === "new") - (a.status === "new")) || a.num - b.num : b.num - a.num);
+  $("#list").innerHTML = show.length ? show.map(card).join("") : `<p class="empty">${filter === "active" ? "暂时没有进行中的订单 🐼" : "没有订单"}</p>`;
+}
+function card(o){
+  const pick = o.pickup === "asap" ? "尽快" : o.pickup;
+  const wait = ["new","accepted"].includes(o.status) && o.day === today ? ` · 已等 ${mins(o.created)} 分钟` : "";
+  const items = o.lines.map(l => {
+    const bits = [l.size, l.spice, ...l.opts.map(x => x.value)].filter(Boolean).join(" · ");
+    return `<div class="it"><span class="q">${l.qty}×</span><span class="n"><b>${esc(l.zh)}</b>${bits ? ` <span class="x">${esc(bits)}</span>` : ""}<small>${esc(l.en)}${l.sizeEn ? " · " + esc(l.sizeEn) : ""}${l.spiceEn ? " · " + esc(l.spiceEn) : ""}</small></span><span class="p">${money(l.sum)}</span></div>`;
+  }).join("");
+  const A = {
+    new: `<button class="go accept" data-s="accepted">✓ 接单</button><button class="warn" data-s="cancelled">取消</button>`,
+    accepted: `<button class="go ready" data-s="ready">做好了，可取餐</button><button class="warn" data-s="cancelled">取消</button>`,
+    ready: `<button class="go done" data-s="done">已取餐 / 已付款</button><button class="sm" data-s="accepted">退回</button>`,
+    done: `<button class="sm" data-s="ready">撤回</button>`,
+    cancelled: `<button class="sm" data-s="new">恢复订单</button>`,
+  }[o.status];
+  return `<article class="card ${o.status}" data-id="${o.id}">
+    <div class="top"><span class="num">#${o.num}</span><span class="badge ${o.status}">${ST[o.status]}</span>
+      <span class="when"><b>取餐：${esc(pick)}</b>${o.time} 下单${wait}</span></div>
+    <div class="who">👤 ${esc(o.name || "（已清除）")} ${o.phone ? `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ""))}">📞 ${esc(o.phone)}</a>` : ""}</div>
+    <div class="items">${items}</div>
+    ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
+    <div class="sum"><span>共 ${o.count} 件 · 到店付款</span><b>${money(o.total)}</b></div>
+    <div class="acts">${A}<button class="sm" data-print>🖨</button></div>
+  </article>`;
+}
+$("#list").addEventListener("click", async e => {
+  const el = e.target.closest("[data-id]"); if(!el) return;
+  const o = orders.get(el.dataset.id);
+  if(e.target.closest("[data-print]")) return printTicket(o);
+  const b = e.target.closest("button[data-s]"); if(!b) return;
+  if(b.dataset.s === "cancelled" && !b.classList.contains("sure")){     // two taps to cancel
+    b.classList.add("sure"); b.textContent = "确定取消？";
+    setTimeout(()=>{ if(b.isConnected){ b.classList.remove("sure"); b.textContent = "取消"; } }, 3000);
+    return;
+  }
+  b.disabled = true;
+  try{
+    const r = await api("staff/status", {method:"POST", body: JSON.stringify({id: o.id, status: b.dataset.s})});
+    orders.set(o.id, r.order); render(); load(false).catch(()=>{});
+  }catch(err){ b.disabled = false; alert("操作没成功，请再试一次"); }
+});
+function printTicket(o){
+  const t = $("#ticket");
+  t.innerHTML = `<h2>#${o.num}</h2><div class="row"><span>${o.day} ${o.time}</span><span>取餐 ${o.pickup === "asap" ? "尽快" : o.pickup}</span></div>
+    <div>${esc(o.name)} ${esc(o.phone)}</div><hr>
+    ${o.lines.map(l => `<div class="row"><span>${l.qty}× ${esc(l.zh)} ${esc([l.size, l.spice, ...l.opts.map(x=>x.value)].filter(Boolean).join(" "))}</span><span>${money(l.sum)}</span></div>`).join("")}
+    ${o.note ? `<hr><div>备注：${esc(o.note)}</div>` : ""}<hr><div class="row"><b>合计（到店付款）</b><b>${money(o.total)}</b></div>`;
+  window.print();
+}
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-f]"); if(!b) return;
+  filter = b.dataset.f; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); render();
+});
+function shiftDay(n){
+  const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+  const next = d.toISOString().slice(0, 10); if(next > today) return;
+  day = next; rev = 0; orders.clear(); load(true).catch(()=>setLive(false));
+}
+$("#prev").onclick = () => shiftDay(-1);
+$("#next").onclick = () => shiftDay(1);
+setInterval(() => { if(filter === "active") render(); }, 30000);    // refresh "已等 x 分钟"
+
+$("#soundBtn").onclick = () => {
+  soundOn = !soundOn; try{ localStorage.setItem("pne.staff.sound", soundOn ? "1" : "0"); }catch(e){}
+  $("#soundBtn").classList.toggle("muted", !soundOn);
+};
+$("#testBtn").onclick = () => { const s = soundOn; soundOn = true; chime(); buzz(); say("有新订单，测试"); soundOn = s; };
+$("#outBtn").onclick = () => { try{ localStorage.removeItem("pne.staff"); }catch(e){} location.reload(); };
+
+/* ---------- login & start ---------- */
+function showLogin(msg){
+  clearTimeout(timer); $("#start").hidden = true; $("#login").hidden = false; $("#loginErr").textContent = msg || ""; $("#pin").focus();
+}
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  token = $("#pin").value.trim();
+  try{
+    await api("staff/orders");
+    try{ localStorage.setItem("pne.staff", token); }catch(err){}
+    $("#login").hidden = true; $("#start").hidden = false;
+  }catch(err){ $("#loginErr").textContent = err.status === 403 ? "密码不对" : "连不上服务器，请检查网络"; }
+});
+$("#startBtn").onclick = async () => {
+  $("#start").hidden = true;
+  try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); await audioCtx.resume(); }catch(e){}
+  if(window.speechSynthesis){ try{ const u = new SpeechSynthesisUtterance(""); speechSynthesis.speak(u); }catch(e){} }
+  keepAwake();
+  await load(true).then(()=>{ lastOk = Date.now(); setLive(true); }).catch(err => { if(err.status === 403) showLogin("密码不对"); else setLive(false); });
+  timer = setTimeout(poll, POLL_MS);
+};
+$("#soundBtn").classList.toggle("muted", !soundOn);
+if(token) $("#start").hidden = false; else showLogin();
+</script>
+</body>
+</html>

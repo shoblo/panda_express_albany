@@ -179,6 +179,15 @@ footer{background:rgba(255,255,255,.82);border-radius:14px;padding:12px 14px;mar
   display:flex;gap:12px;align-items:center;font-size:14px;z-index:61;opacity:0;pointer-events:none;transition:opacity .2s}
 .undo.show{opacity:1;pointer-events:auto}
 .undo button{background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700}
+.ochip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:39;background:#fff;border:2px solid var(--green);border-radius:999px;padding:7px 14px;
+  display:flex;gap:8px;align-items:center;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.15);max-width:92vw;white-space:nowrap;overflow:hidden}
+.ochip b{color:var(--green)}
+.ono{text-align:center;margin:14px 0 6px}
+.ono small{display:block;color:#666;font-size:14px}
+.ono b{font-size:56px;line-height:1.1;letter-spacing:-1px}
+.ost{text-align:center;font-weight:700;font-size:16px;padding:8px;border-radius:10px;background:#f3f3f3;margin-bottom:8px}
+.ost.accepted{background:#fff3e0;color:#9a5b00}.ost.ready{background:#e7f6ec;color:#1f6b3f}.ost.cancelled{background:#fdecea;color:#b3261e}
+#cartSheet .err{color:#b3261e;font-size:14px;margin:4px 0}
 </style>
 </head>
 <body>
@@ -233,6 +242,7 @@ footer{background:rgba(255,255,255,.82);border-radius:14px;padding:12px 14px;mar
     </div>
   </div>
 </div>
+<button class="ochip" id="ochip" hidden></button>
 <div class="toast" id="toast"></div>
 <div class="undo" id="undo"><span id="undoMsg"></span><button id="undoBtn" type="button">撤销</button></div>
 
@@ -595,6 +605,28 @@ hi:{nuts:"मेवे",gluten:"ग्लूटेन (गेहूँ)",egg:"�
 mi:{nuts:"nati",gluten:"kuratini (witi)",egg:"hēki",milk:"miraka",fish:"ika",crustacean:"kōura, pāpaka",mollusc:"ngū me ērā atu",soy:"soi"},
 sm:{nuts:"nati",gluten:"gluten (saito)",egg:"fuamoa",milk:"susu",fish:"i'a",crustacean:"ula, pa'a",mollusc:"squid ma isi",soy:"soya"}
 };
+/* ===================== PICKUP ORDER TEXT (6 languages) ===================== */
+const OT = {
+zh:{liveNote:"提交后餐厅前台会马上收到。请到店报取餐号并付款。",sending:"正在提交…",placed:"订单已提交",yourNo:"你的取餐号",payNote:"到店时请报取餐号，在前台付款取餐。",
+  stTitle:"订单状态",st:{new:"已发送，等待餐厅确认",accepted:"餐厅已接单，正在准备",ready:"做好了，请到前台取餐",done:"已取餐，谢谢光临！",cancelled:"订单已取消，如有疑问请致电餐厅"},
+  orderFail:"提交没成功，请再试一次，或直接打电话给餐厅。",soldOutMsg:"这些菜刚刚售罄：{x}。请从购物车里去掉后再提交。",badPhone:"请填写正确的手机号。",tooMany:"提交太频繁了，请稍等一分钟再试。",myOrder:"我的订单",total:"合计"},
+en:{liveNote:"The restaurant counter gets your order straight away. Pay at the counter when you pick up.",sending:"Sending…",placed:"Order placed",yourNo:"Your order number",payNote:"Give this number at the counter and pay when you pick up.",
+  stTitle:"Order status",st:{new:"Sent — waiting for the restaurant to confirm",accepted:"Confirmed — being prepared",ready:"Ready! Please collect at the counter",done:"Collected. Thank you!",cancelled:"Cancelled. Please call the restaurant if you have questions."},
+  orderFail:"Your order didn't go through. Please try again or call the restaurant.",soldOutMsg:"Just sold out: {x}. Please remove from your cart and try again.",badPhone:"Please enter a valid mobile number.",tooMany:"Too many tries. Please wait a minute.",myOrder:"My order"},
+ko:{liveNote:"주문은 바로 매장 카운터로 전달됩니다. 픽업 시 카운터에서 결제해 주세요.",sending:"전송 중…",placed:"주문 완료",yourNo:"주문 번호",payNote:"카운터에서 이 번호를 말씀하시고 결제해 주세요.",
+  stTitle:"주문 상태",st:{new:"전송됨 — 매장 확인 대기 중",accepted:"주문 확인 — 준비 중",ready:"준비 완료! 카운터에서 받아 가세요",done:"수령 완료. 감사합니다!",cancelled:"주문이 취소되었습니다. 문의는 매장으로 전화해 주세요."},
+  orderFail:"주문이 전송되지 않았습니다. 다시 시도하거나 매장에 전화해 주세요.",soldOutMsg:"방금 품절됨: {x}. 장바구니에서 빼고 다시 시도해 주세요.",badPhone:"올바른 휴대폰 번호를 입력해 주세요.",tooMany:"잠시 후 다시 시도해 주세요.",myOrder:"내 주문"},
+hi:{liveNote:"आपका ऑर्डर तुरंत रेस्टोरेंट काउंटर पर पहुँचता है। पिकअप के समय काउंटर पर भुगतान करें।",sending:"भेजा जा रहा है…",placed:"ऑर्डर हो गया",yourNo:"आपका ऑर्डर नंबर",payNote:"काउंटर पर यह नंबर बताएँ और भुगतान करें।",
+  stTitle:"ऑर्डर की स्थिति",st:{new:"भेज दिया — रेस्टोरेंट की पुष्टि का इंतज़ार",accepted:"पुष्टि हो गई — तैयार हो रहा है",ready:"तैयार है! काउंटर से ले लें",done:"ले लिया गया। धन्यवाद!",cancelled:"ऑर्डर रद्द हो गया। सवाल हो तो रेस्टोरेंट को फ़ोन करें।"},
+  orderFail:"ऑर्डर नहीं गया। फिर से कोशिश करें या रेस्टोरेंट को फ़ोन करें।",soldOutMsg:"अभी ख़त्म हुआ: {x}। कार्ट से हटाकर फिर भेजें।",badPhone:"कृपया सही मोबाइल नंबर डालें।",tooMany:"एक मिनट बाद फिर कोशिश करें।",myOrder:"मेरा ऑर्डर"},
+mi:{liveNote:"Ka tae tonu tō ōta ki te kaute o te wharekai. Utua ina tiki koe.",sending:"E tuku ana…",placed:"Kua tukuna te ōta",yourNo:"Tō nama ōta",payNote:"Hoatu tēnei nama ki te kaute, ka utu ai ina tiki.",
+  stTitle:"Te tūnga o te ōta",st:{new:"Kua tukuna — e tatari ana kia whakaūngia",accepted:"Kua whakaūngia — e whakaritea ana",ready:"Kua reri! Tikina mai i te kaute",done:"Kua tikina. Ngā mihi!",cancelled:"Kua whakakorehia. Waea mai ki te wharekai mēnā he pātai."},
+  orderFail:"Kāore i tukuna tō ōta. Whakamātau anō, waea rānei ki te wharekai.",soldOutMsg:"Kua pau: {x}. Tangohia i te kete ka whakamātau anō.",badPhone:"Tāurua mai he nama waea tika.",tooMany:"Tatari mō tētahi meneti.",myOrder:"Taku ōta"},
+sm:{liveNote:"E o'o vave lau oka i le fata o le faleaiga. Totogi i le fata pe a e piki.",sending:"O lo'o 'auina…",placed:"Ua tu'uina le oka",yourNo:"Lau numera oka",payNote:"Ta'u lenei numera i le fata ma totogi pe a e piki.",
+  stTitle:"Tulaga o le oka",st:{new:"Ua 'auina — fa'atali le fa'amaonia",accepted:"Ua fa'amaonia — o lo'o sauni",ready:"Ua sauni! Sau e piki i le fata",done:"Ua piki. Fa'afetai!",cancelled:"Ua fa'aleaogaina. Vala'au le faleaiga pe a iai ni fesili."},
+  orderFail:"E le'i alu lau oka. Toe taumafai pe vala'au le faleaiga.",soldOutMsg:"Faatoa uma: {x}. Aveese mai le ato ma toe taumafai.",badPhone:"Fa'amolemole tusi se numera telefoni sa'o.",tooMany:"Fa'atali mo se minute.",myOrder:"La'u oka"}
+};
+Object.keys(T).forEach(k=>{ const o = Object.assign({}, OT.en, OT[k]||{}); delete o.total; Object.assign(T[k], o); });
 Object.keys(T).forEach(k=>{ Object.assign(T[k], AIT.en, AIT[k]||{}); T[k].al = Object.assign({}, ALX.en, ALX[k]||{}, T[k].al); });
 
 /* ===================== STATE ===================== */
@@ -780,15 +812,17 @@ function drawCart(){
     <form id="co">
     <div class="field"><label>${l.name}</label><input required name="n"></div>
     <div class="field"><label>${l.phone}</label><input required name="p" type="tel" inputmode="tel" placeholder="02x xxx xxxx"></div>
-    <div class="field"><label>${l.time}</label><select name="t"><option>${l.asap}</option>${slots()}</select></div>
-    <div class="field"><label>${l.notes}</label><textarea name="m" rows="2"></textarea></div>
-    <p class="demo">${l.demoNote}</p>
+    <div class="field"><label>${l.time}</label><select name="t"><option value="asap">${l.asap}</option>${slots()}</select></div>
+    <div class="field"><label>${l.notes}</label><textarea name="m" rows="2" maxlength="200"></textarea></div>
+    <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <p class="demo">${BACKEND ? l.liveNote : l.demoNote}</p>
+    <p class="err"></p>
     <button class="primary">${l.submit} · ${money(cartTotal())}</button></form>`;
   $("#cartSheet").innerHTML = h;
 }
 function slots(){
   const out=[], d=new Date(); d.setMinutes(Math.ceil((d.getMinutes()+30)/15)*15,0,0);
-  for(let i=0;i<8;i++){ out.push(`<option>${d.toTimeString().slice(0,5)}</option>`); d.setMinutes(d.getMinutes()+15); }
+  for(let i=0;i<8;i++){ const t=d.toTimeString().slice(0,5); out.push(`<option value="${t}">${t}</option>`); d.setMinutes(d.getMinutes()+15); }
   return out.join("");
 }
 $("#cartSheet").addEventListener("click",e=>{
@@ -798,9 +832,75 @@ $("#cartSheet").addEventListener("click",e=>{
 });
 $("#cartSheet").addEventListener("submit",e=>{
   e.preventDefault();
+  if(BACKEND) return placeOrder(e.target);
   $("#cartSheet").innerHTML = `<button class="x" data-close>×</button><h3>✓ ${L().done}</h3><p class="sub" style="margin-top:8px">${L().doneMsg}</p><button class="primary" data-close>OK</button>`;
   cart=[]; renderCartBar();
 });
+
+/* ===================== PLACING A REAL ORDER (when the backend is up) ===================== */
+let BACKEND = false;               // true once /api/health answers: orders go to the front desk screen
+let myOrder = null; try{ myOrder = JSON.parse(sessionStorage.getItem("pne.order")||"null"); }catch(e){}
+let orderTimer = null;
+function saveOrder(){ try{ sessionStorage.setItem("pne.order", JSON.stringify(myOrder)); }catch(e){} }
+async function placeOrder(form){
+  const l = L(), btn = form.querySelector("button.primary"), err = form.querySelector(".err");
+  const f = new FormData(form);
+  btn.disabled = true; const label = btn.textContent; btn.textContent = l.sending; err.textContent = "";
+  try{
+    const r = await fetch("/api/order", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({
+      name: f.get("n"), phone: f.get("p"), pickup: f.get("t"), note: f.get("m"), website: f.get("website"), lang,
+      lines: cart.map(c=>({id:c.id, size:c.size, qty:c.qty, spice:c.spice, opts:c.opts}))})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      const d = j.details || [];
+      const so = d.find(x=>String(x).startsWith("sold_out:"));
+      throw new Error(so ? l.soldOutMsg.replace("{x}", so.slice(9)) : d.includes("phone") ? l.badPhone : r.status===429 ? l.tooMany : l.orderFail);
+    }
+    myOrder = {id:j.id, key:j.key, num:j.num, day:j.day, total:j.total, status:j.status, at:Date.now()};
+    saveOrder(); cart = []; renderCartBar();
+    drawOrderStatus(); watchOrder();
+  }catch(e){
+    btn.disabled = false; btn.textContent = label; err.textContent = e.message || l.orderFail;
+  }
+}
+function drawOrderStatus(){
+  if(!myOrder) return;
+  const l = L(), o = myOrder;
+  $("#cartSheet").innerHTML = `<button class="x" data-close>×</button>
+    <h3>✓ ${l.placed}</h3>
+    <div class="ono"><small>${l.yourNo}</small><b>#${o.num}</b></div>
+    <p class="ost ${o.status}">${l.st[o.status]||""}</p>
+    <p class="sub">${l.payNote}</p>
+    <div class="sum"><span>${l.total}</span><span>${money(o.total)}</span></div>
+    <button class="primary" data-close>OK</button>`;
+  show("#cartSheet");
+  drawOrderChip();
+}
+function drawOrderChip(){
+  const chip = $("#ochip");
+  const live = myOrder && myOrder.day && !["done","cancelled"].includes(myOrder.status) && Date.now()-myOrder.at < 6*3600e3;
+  chip.hidden = !live;
+  if(live) chip.innerHTML = `<b>${L().myOrder} #${myOrder.num}</b><span>${L().st[myOrder.status]}</span>`;
+}
+async function watchOrder(){
+  clearTimeout(orderTimer);
+  if(!myOrder || ["done","cancelled"].includes(myOrder.status) || Date.now()-myOrder.at > 6*3600e3){ drawOrderChip(); return; }
+  try{
+    const r = await fetch(`/api/order/status?id=${encodeURIComponent(myOrder.id)}&key=${encodeURIComponent(myOrder.key)}`);
+    if(r.ok){
+      const j = await r.json();
+      if(j.status !== myOrder.status){
+        myOrder.status = j.status; saveOrder();
+        if(j.status === "ready"){ try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} toast(L().st.ready); }
+        const open = $("#cartSheet").classList.contains("show") && $("#cartSheet").querySelector(".ono");
+        if(open) drawOrderStatus();
+      }
+    }
+  }catch(e){}
+  drawOrderChip();
+  orderTimer = setTimeout(watchOrder, 10000);
+}
+$("#ochip").onclick = ()=>drawOrderStatus();
 
 /* ===================== AI HELPER (demo, rule-based) =====================
    Rules: only dishes from ITEMS are ever named or added; allergens never confirmed unless the menu states them. */
@@ -913,6 +1013,7 @@ async function boot(){
   try{
     const h = await api("health", {}, 4000);
     if(!h.ok) return;
+    BACKEND = true; watchOrder();
     try{
       const m = await api("menu", {}, 6000);
       if(m && m.items && m.items.length){

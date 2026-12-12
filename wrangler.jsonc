@@ -1,5 +1,5 @@
 // Deployed by Cloudflare Workers Builds on every push to main.
-// Secrets are NOT here: set ANTHROPIC_API_KEY and ADMIN_TOKEN as "Secret" in the dashboard
+// Secrets are NOT here: set ANTHROPIC_API_KEY, ADMIN_TOKEN and STAFF_TOKEN as "Secret" in the dashboard
 // (Worker → Settings → Variables and Secrets). Deploys keep them.
 {
   "name": "panda-express-albany",
@@ -15,6 +15,9 @@
     { "binding": "KV", "id": "66e9674ecf834b1c94ab0b4e434c8c61" }
   ],
   "ai": { "binding": "AI" },
+  // Order book: one SQLite-backed Durable Object (created automatically on deploy; works on the free plan).
+  "durable_objects": { "bindings": [ { "name": "ORDERS", "class_name": "OrderDesk" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["OrderDesk"] } ],
   "vars": {
     "SHEET_ID": "1BkPaTDIJx6c6xhyb5tTiQZhqYcZz9UfYXGivXBat8p0",
     "SHEET_GIDS": "dishes=544079956,allergens=1867648213,store=13062177,translations=659104",

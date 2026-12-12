@@ -1,9 +1,16 @@
-// Cloudflare Pages Function: every /api/* request lands here.
-// Bindings (set in the Pages project settings): KV (KV namespace), AI (Workers AI).
-// Variables: SHEET_ID. Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN. Optional: LOG_DAYS (default 7).
+// API router: every /api/* request lands here (worker.js passes them on).
+// Bindings (wrangler.jsonc): KV, AI (Workers AI), ORDERS (Durable Object order book).
+// Variables: SHEET_ID, SHEET_GIDS, LOG_DAYS. Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, STAFF_TOKEN (front desk; falls back to ADMIN_TOKEN).
 import { json, sameOrigin, rateLimited, toBase64, logTurn } from '../../lib/util.js';
 import { getMenu, refreshMenu } from '../../lib/menuStore.js';
 import { handleChat } from '../../lib/chat.js';
+import { buildOrder, nzDay } from '../../lib/orders.js';
+
+const desk = env => env.ORDERS.get(env.ORDERS.idFromName('main'));
+const isStaff = (request, env) => {
+  const t = request.headers.get('x-staff-token') || '';
+  return Boolean(t) && (t === env.STAFF_TOKEN || t === env.ADMIN_TOKEN);
+};
 
 const MAX_AUDIO = 1024 * 1024;           // about 30 s of 16 kHz mono WAV; the site sends at most 15 s
 
@@ -63,6 +70,43 @@ export async function onRequest(context) {
       const ms = Date.now() - t0;
       waitUntil(logTurn(env, { sid: body.sid, at: new Date().toISOString(), lang: body.lang, text: body.text.slice(0, 300), reply: out.reply, cards: out.cards, cartOps: out.cartOps, askStaff: out.askStaff, usage: out.usage, ms, menu: rec.version }).catch(() => {}));
       return json({ reply: out.reply, cards: out.cards, cartOps: out.cartOps, askStaff: out.askStaff, ms });
+    }
+
+    // ---------- pickup orders ----------
+    if (route === 'order' && request.method === 'POST') {       // customer places an order (pay at the counter)
+      if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
+      if (rateLimited(request, 'order', 3)) return json({ error: 'too_many' }, 429);
+      if (!env.ORDERS) return json({ error: 'orders_unavailable' }, 503);
+      const body = await request.json().catch(() => null);
+      const rec = await getMenu(env, waitUntil);
+      const { errors, order } = buildOrder(rec.menu, body);
+      if (errors.length) return json({ error: 'invalid_order', details: errors }, 400);
+      if (body?.website) return json({ error: 'invalid_order', details: ['bot'] }, 400);   // hidden field only bots fill in
+      const r = await desk(env).create(order);
+      return json({ id: r.id, key: r.secret, num: r.num, day: r.day, time: r.time, total: r.total, status: r.status });
+    }
+
+    if (route === 'order/status' && request.method === 'GET') {   // customer checks their own order
+      if (!env.ORDERS) return json({ error: 'orders_unavailable' }, 503);
+      const r = await desk(env).status(url.searchParams.get('id') || '', url.searchParams.get('key') || '');
+      return json(r, r.error ? 404 : 200);
+    }
+
+    if (route.startsWith('staff/')) {                            // front desk screen (header x-staff-token)
+      if (!isStaff(request, env)) return json({ error: 'forbidden' }, 403);
+      if (!env.ORDERS) return json({ error: 'orders_unavailable' }, 503);
+      if (route === 'staff/orders' && request.method === 'GET') {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : nzDay();
+        return json({ today: nzDay(), ...(await desk(env).list(day, Number(url.searchParams.get('since')) || 0)) });
+      }
+      if (route === 'staff/status' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const r = await desk(env).setStatus(String(body.id || ''), String(body.status || ''));
+        return json(r, r.error ? 400 : 200);
+      }
+      if (route === 'staff/summary' && request.method === 'GET') {
+        return json({ days: await desk(env).summary(Math.min(366, Number(url.searchParams.get('days')) || 31)) });
+      }
     }
 
     return json({ error: 'not_found' }, 404);

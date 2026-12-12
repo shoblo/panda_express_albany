@@ -5,7 +5,9 @@ Mobile-first menu and pickup-ordering site for Panda Noodle Express (North Shore
 | Path | What it is |
 |---|---|
 | `site/index.html` | The whole web page: menu, six interface languages (中文, English, 한국어, हिन्दी, Māori, Samoa), cart, pickup checkout, AI helper |
+| `site/staff.html` | Front desk screen: live pickup orders with chime and voice alert, status buttons, daily numbers and totals |
 | `site/bg.jpg` | Bamboo-and-panda background |
+| `orderDesk.js`, `lib/orders.js` | Order book in a SQLite Durable Object: daily order numbers (reset at midnight Auckland time), order checks against the menu, status flow |
 | `worker.js`, `wrangler.jsonc` | Cloudflare Worker entry and config (static site from `site/`, `/api/*` to the API; KV, Workers AI and plain variables) |
 | `functions/api/[[path]].js` | API router: `/api/health`, `/api/menu`, `/api/stt`, `/api/chat`, `/api/refresh`, `/api/logs` |
 | `lib/` | Backend code: reads the menu Google Sheet, checks it, builds the AI prompt, runs Claude with tools and validates every tool call |
@@ -25,9 +27,11 @@ Mobile-first menu and pickup-ordering site for Panda Noodle Express (North Shore
 node tests/menu.test.mjs
 node tests/api.test.mjs
 node tests/dev-server.mjs          # http://localhost:8788 with a scripted stand-in for Claude
+node tests/orders.test.mjs
 node tests/ui.test.mjs             # needs Playwright + Chrome, dev server running
+node tests/orders.ui.test.mjs      # customer order → front desk (password 1234 on the dev server)
 ```
 
 ## Status
 
-Pickup orders are still a demo (not sent to the kitchen). Planned next: real orders (database + kitchen page), Stripe payments, Uber Direct delivery. The Māori and Samoan translations need review by native speakers.
+Pickup orders go to the front desk screen (`/staff.html`); customers pay at the counter. Planned next: Stripe payments, Uber Direct delivery. The Māori and Samoan translations need review by native speakers.

@@ -5,6 +5,8 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { onRequest } from '../functions/api/[[path]].js';
+import { OrderBook } from '../lib/orders.js';
+import { memorySql } from './sqlite.mjs';
 
 const root = new URL('../site/', import.meta.url).pathname;
 const fixture = t => readFileSync(new URL(`./fixtures/${t}.csv`, import.meta.url), 'utf8');
@@ -35,7 +37,9 @@ globalThis.fetch = async (url, init) => {
   if (url.includes('api.anthropic.com')) { await new Promise(r => setTimeout(r, 300)); return Response.json(fakeClaude(JSON.parse(init.body))); }
   throw new Error('unexpected fetch ' + url);
 };
-const env = { KV, SHEET_ID: 'x', ANTHROPIC_API_KEY: 'k', ADMIN_TOKEN: 't',
+const book = new OrderBook(memorySql());
+const env = { KV, SHEET_ID: 'x', ANTHROPIC_API_KEY: 'k', ADMIN_TOKEN: 't', STAFF_TOKEN: '1234',
+  ORDERS: { idFromName: () => 'main', get: () => book },
   AI: { run: async (_m, { audio }) => ({ text: audio.length > 2000 ? '两个人，预算八十，不吃辣' : '', transcription_info: { language: 'zh' } }) } };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.js': 'text/javascript', '.css': 'text/css' };
 const port = Number(process.env.PORT || 8788);
